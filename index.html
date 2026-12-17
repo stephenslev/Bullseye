@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bullseye: the daily dart dive</title>
+<meta name="theme-color" content="#0b0420">
+<meta name="description" content="A daily dart-throwing number puzzle. Five clues, one number, five darts. Hit the bullseye.">
+<meta property="og:title" content="Bullseye: the daily dart dive">
+<meta property="og:description" content="Five clues, one number, five darts. Hit the bullseye.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2246%22 fill=%22%232de2e6%22/%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2232%22 fill=%22%23ffe9b0%22/%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2218%22 fill=%22%233dff8a%22/%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%228%22 fill=%22%23ff4d6d%22/%3E%3C/svg%3E">
+<meta name="claude:search" content="An arcade-style dartboard number puzzle with a daily board and an endless mode. One hidden whole number and five clues that go from niche to general knowledge. Each guess throws a dart: the closer your number, the closer it lands to the bullseye, and the exact number hits the bullseye. Solve earlier for more points. In endless mode Claude writes a new board every game. Shareable emoji result, with a feedback box for rating difficulty.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0420;--panel:#140a33;--ink:#f4f1ff;--muted:#a99cd6;--cyan:#2de2e6;--pink:#ff3cac;--yellow:#ffd319;--green:#3dff8a;--red:#ff4d6d;--line:#3b2a78;--dark:#1a0b3a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;background:var(--bg) radial-gradient(ellipse at 50% -10%,#3a1475 0,#0b0420 62%) fixed;color:var(--ink);font:1.4rem/1.15 VT323,ui-monospace,monospace}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:20;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.22) 0 1px,transparent 1px 3px)}
+main{max-width:480px;margin:0 auto;padding:18px 16px 48px}
+.px{font-family:"Press Start 2P",ui-monospace,monospace}
+h1{font:400 1.9rem/1.1 "Press Start 2P",ui-monospace,monospace;margin:4px 0 0;color:var(--yellow);text-shadow:3px 3px 0 var(--pink),6px 6px 0 var(--dark);letter-spacing:-.02em}
+.sub{color:var(--muted);margin:10px 0 8px}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:8px;font:400 .58rem/1.4 "Press Start 2P",monospace;color:var(--cyan);background:#0e0626;border:3px solid var(--line);padding:9px 10px;margin-bottom:10px}
+.hud .w{color:var(--yellow)}
+.ammo{display:flex;gap:4px}.ammo i{width:9px;height:16px;background:var(--yellow);box-shadow:inset 0 -5px 0 var(--pink)}.ammo i.used{background:#2a1b5e;box-shadow:none}
+.stage{position:relative}
+.stage.shake{animation:shake .35s steps(2) both}
+@keyframes shake{0%{transform:translate(0,0)}20%{transform:translate(-5px,3px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(3px,2px)}100%{transform:none}}
+.board{display:block;width:100%;max-width:380px;margin:0 auto;overflow:visible}
+.board.wait{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.35}}
+.num{fill:var(--yellow);font:400 6px "Press Start 2P",monospace;text-anchor:middle}
+.bullpulse{animation:bp 1.4s steps(4) infinite}
+@keyframes bp{50%{opacity:.25}}
+.dl{stroke:#ffd319;stroke-width:2;stroke-linecap:square}.df{fill:#ff3cac;stroke:#1a0b3a;stroke-width:.7}.tip{fill:#fff;stroke:#1a0b3a;stroke-width:.7}
+.ring{fill:none;stroke:#2de2e6;stroke-width:1.4}
+.fly{animation:fly .45s cubic-bezier(.2,.8,.3,1) both}
+@keyframes fly{from{transform:translate(0,150px) scale(2.2);opacity:0}to{transform:none;opacity:1}}
+.hit{font:400 7px "Press Start 2P",monospace;text-anchor:middle;fill:#fff;stroke:#1a0b3a;stroke-width:2;paint-order:stroke;animation:rise 1.5s ease-out .35s both}
+@keyframes rise{0%{opacity:0;transform:translateY(4px)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-12px)}}
+.burst{animation:burst .9s ease-out .3s both}
+@keyframes burst{from{transform:scale(.15);opacity:1}to{transform:scale(1.7);opacity:0}}
+.flash{position:absolute;inset:0;background:#fff;pointer-events:none;animation:flash .5s .35s both;opacity:0}
+@keyframes flash{0%{opacity:.75}100%{opacity:0}}
+@keyframes pop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:none}}
+@keyframes cursor{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.fly,.call,.board.wait,.stage.shake,.hit,.burst,.flash,.bullpulse,.blink{animation:none}.flash{display:none}}
+.panel{background:var(--panel);border:3px solid var(--cyan);box-shadow:0 0 0 3px var(--bg),0 0 22px rgba(45,226,230,.28);padding:16px;margin-top:14px}
+.lab{font:400 .6rem/1.4 "Press Start 2P",monospace;color:var(--cyan);margin-bottom:10px}
+.clue{padding:10px 12px;border:2px dashed var(--line);color:var(--muted);margin-top:8px}
+.clue.cur{color:var(--ink);font-size:1.6rem;border:3px solid var(--yellow);background:rgba(255,211,25,.07)}
+.clue b{font:400 .7rem "Press Start 2P",monospace;color:var(--yellow);margin-right:10px;vertical-align:2px}
+.clue em{font-style:normal;color:var(--cyan)}
+.hint{color:var(--muted);margin:12px 0 0}
+input{font:400 1.9rem VT323,monospace;width:100%;padding:8px 12px;border:3px solid var(--line);border-radius:0;background:#0e0626;color:var(--yellow);margin-top:10px;caret-color:var(--pink)}
+input::placeholder{color:#5b4a99}
+input:focus-visible,.btn:focus-visible,.fb textarea:focus-visible,.seg button:focus-visible,.fb summary:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
+.err{color:var(--red);min-height:1.2em;margin-top:4px}
+.btn{display:block;font:400 .78rem/1.4 "Press Start 2P",monospace;border:3px solid var(--dark);border-radius:0;padding:15px 14px;background:var(--yellow);color:var(--dark);cursor:pointer;width:100%;margin-top:14px;box-shadow:0 6px 0 #a8820b;text-transform:uppercase}
+.btn:active{transform:translateY(6px);box-shadow:none}
+.btn.alt{background:#2a1b5e;color:var(--ink);box-shadow:0 6px 0 #0e0626}
+.btn.pink{background:var(--pink);color:#fff;box-shadow:0 6px 0 #a0145f}
+.btn:disabled{opacity:.6;cursor:default}
+.hist{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.try{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;border:2px solid var(--line);background:#0e0626}
+.try b{font:400 .62rem/1.5 "Press Start 2P",monospace;color:var(--ink)}.try small{color:var(--muted);display:block;font-size:1.15rem}
+.try.win{border-color:var(--green);box-shadow:0 0 12px rgba(61,255,138,.35)}
+.call{font:400 1.7rem/1.2 "Press Start 2P",monospace;color:var(--yellow);text-align:center;text-shadow:3px 3px 0 var(--pink);animation:pop .55s steps(6) both}
+.call.bad{color:var(--red);text-shadow:3px 3px 0 var(--dark)}
+.big{font:400 2.4rem/1.2 "Press Start 2P",monospace;text-align:center;color:var(--green);text-shadow:3px 3px 0 var(--dark);margin-top:14px}
+.mid{text-align:center;color:var(--muted);margin-top:8px}
+.blink{animation:cursor 1s steps(1) infinite}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+td{padding:6px 0;border-bottom:2px dotted var(--line)}td:last-child{text-align:right;color:var(--green)}
+pre{white-space:pre-wrap;background:#0e0626;border:2px solid var(--line);padding:12px;font:inherit;margin:14px 0 0}
+.note{color:var(--muted);font-size:1.15rem;margin-top:12px}
+.fb{margin-top:26px;background:var(--panel);border:3px solid var(--line);padding:14px 16px}
+.fb summary{font:400 .62rem/1.5 "Press Start 2P",monospace;color:var(--cyan);cursor:pointer}
+.seg{display:flex;gap:8px;margin-top:12px}
+.seg button{flex:1;font:400 1.2rem VT323,monospace;padding:8px 4px;border:3px solid var(--line);border-radius:0;background:#0e0626;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed="true"]{border-color:var(--yellow);color:var(--yellow)}
+.fb textarea{font:inherit;width:100%;padding:10px;border:3px solid var(--line);border-radius:0;background:#0e0626;color:var(--ink);margin-top:10px;resize:vertical}
+.fb .btn{font-size:.65rem}
+</style>
+</head>
+<body>
+<main>
+<h1>BULLSEYE</h1>
+<p class="sub" id="sub"></p>
+<div id="app" aria-live="polite"></div>
+<details class="fb" id="fb"><summary>GIVE FEEDBACK</summary>
+<div class="seg" role="group" aria-label="How hard was it?"><button type="button" data-d="Too easy" aria-pressed="false">too easy</button><button type="button" data-d="About right" aria-pressed="false">about right</button><button type="button" data-d="Too hard" aria-pressed="false">too hard</button></div>
+<textarea id="fbt" rows="3" maxlength="2000" placeholder="which clue felt unfair, too obvious, too obscure, or wrong?" aria-label="Your feedback"></textarea>
+<button class="btn" id="fbs" type="button">Send feedback</button>
+<div class="note" id="fbm" role="status">Feedback is saved without your name, along with which puzzle you played and how you did. Finished games are also logged anonymously so the difficulty can be tuned.</div></details>
+</main>
+<script>
+var PUZ=[
+{a:21,c:[["Letters in the standard Italian alphabet.","The Italian alphabet"],["The title of the Adele album that won Album of the Year at the 2012 Grammys.","Adele’s album 21"],["Guns fired in the salute that honours a visiting head of state.","A 21-gun salute"],["The minimum legal drinking age in the United States.","US drinking age"],["The score you’re aiming for in blackjack.","Blackjack"]]},
+{a:27,c:[["The amendment to the US Constitution, ratified in 1992, that delays any congressional pay raise until after the next election.","The 27th Amendment"],["Bones in one human hand.","Bones in a hand"],["Books in the New Testament.","New Testament books"],["The age at which Jimi Hendrix, Amy Winehouse and Kurt Cobain died.","The 27 Club"],["Three cubed.","3 × 3 × 3"]]},
+{a:101,c:[["The year, AD, that Trajan launched his first war against Dacia.","Trajan’s first Dacian War"],["The US highway that hugs the Pacific coast from Los Angeles up through Oregon and Washington.","US Route 101"],["The room number of Winston Smith’s worst fear in Nineteen Eighty-Four.","Room 101"],["The number of spotted dogs in a Disney film title.","101 Dalmatians"],["In a US college catalogue, the course number for a beginner’s introduction, as in Economics ___.","Intro courses, like Economics 101"]]},
+{a:1969,s:100,c:[["The year the first message was sent over ARPANET, the ancestor of the internet.","The first ARPANET message"],["The year Concorde first flew.","Concorde’s maiden flight"],["The year of the Stonewall riots in New York.","The Stonewall riots"],["The year of the Woodstock festival.","Woodstock"],["The year Neil Armstrong first stepped onto the Moon.","The Moon landing"]]},
+{a:72,c:[["The number of three-letter divine names drawn from Exodus 14:19–21 in Jewish mysticism.","The 72 Names of God"],["The number finance people divide into an interest rate to estimate how long money takes to double.","The Rule of 72"],["Par on a standard championship golf course.","Par 72"],["A textbook average adult resting heart rate, in beats per minute.","Resting heart rate"],["Hours in three days.","Three days of hours"]]}
+];
+var PTS=[100,80,60,40,20];
+var ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+var BASE=Date.UTC(2026,11,16),now=new Date();
+var DAY=Math.floor((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-BASE)/864e5);
+var shift=0,num,P,tries,txt,errMsg,phase,solved,fresh,mode="daily",en=0;
+var SAMPLE=null,ctl=null,nextP=null,genErr="",back="intro";
+
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function lsGet(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(x){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(x){}}
+function start(){mode="daily";num=DAY+shift;var n=PUZ.length;P=PUZ[((num%n)+n)%n];tries=[];txt="";errMsg="";phase=shift?"play":"intro";solved=false;fresh=false;render()}
+function label(){return mode==="endless"?"endless #"+en:"#"+(num+1)}
+function fmt(n){return n.toLocaleString("en-US")}
+function parse(s){var m=String(s).toLowerCase().replace(/[,\s]/g,"").match(/^(\d*\.?\d+)(k|m|b|thousand|million|billion)?$/);if(!m)return NaN;return parseFloat(m[1])*({k:1e3,thousand:1e3,m:1e6,million:1e6,b:1e9,billion:1e9}[m[2]]||1)}
+function pt(r,a){var t=a*Math.PI/180;return[+(r*Math.sin(t)).toFixed(2),+(-r*Math.cos(t)).toFixed(2)]}
+function sect(r1,r2,a1,a2,f){var p1=pt(r2,a1),p2=pt(r2,a2),p3=pt(r1,a2),p4=pt(r1,a1);return'<path d="M'+p1+'A'+r2+' '+r2+' 0 0 1 '+p2+'L'+p3+'A'+r1+' '+r1+' 0 0 0 '+p4+'Z" fill="'+f+'"/>'}
+var BOARD=null;
+function board(){
+  if(BOARD)return BOARD;
+  var s='<defs><filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+  s+='<circle r="117" fill="#0e0626" stroke="#2de2e6" stroke-width="2.4" filter="url(#glow)"/><circle r="112" fill="none" stroke="#ff3cac" stroke-width="1" stroke-dasharray="2 3"/>';
+  var i,q;
+  for(i=0;i<20;i++){var a1=i*18-9,a2=i*18+9,ev=i%2===0,sg=ev?"#22165a":"#ffe9b0",rg=ev?"#ff4d6d":"#3dff8a";
+    s+=sect(9.4,58.2,a1,a2,sg)+sect(58.2,62.9,a1,a2,rg)+sect(62.9,95.3,a1,a2,sg)+sect(95.3,100,a1,a2,rg);
+    q=pt(106.5,i*18);s+='<text class="num" x="'+q[0]+'" y="'+(q[1]+3)+'">'+ORDER[i]+'</text>';
+    var w1=pt(9.4,a2),w2=pt(100,a2);s+='<path d="M'+w1+'L'+w2+'" stroke="#0e0626" stroke-width=".7"/>'}
+  [9.4,58.2,62.9,95.3,100].forEach(function(r){s+='<circle r="'+r+'" fill="none" stroke="#0e0626" stroke-width=".7"/>'});
+  s+='<circle r="9.4" fill="#3dff8a"/><circle r="3.7" fill="#ff4d6d" filter="url(#glow)"/>';
+  BOARD=s;return s;
+}
+function zone(t){var d=t.d;if(d>1)return"miss";if(d<.094)return"outer bull";var s=ORDER[Math.round(t.a/18)%20];return(d<.582?"single ":d<.629?"treble ":d<.953?"single ":"double ")+s}
+function emo(t){return t.ex?"🎯":t.d>1?"🟥":t.d>.75?"🟧":t.d>.4?"🟨":"🟩"}
+function arrow(t){return t.ex?"":(t.g>P.a?"⬇️":"⬆️")}
+function dirTxt(t){return t.ex?"BULLSEYE!":zone(t)+", "+(t.g>P.a?"too high":"too low")}
+function boardSvg(wait){
+  var s='<div class="stage'+(fresh&&!wait?" shake":"")+'"><svg class="board'+(wait?" wait":"")+'" viewBox="-124 -124 248 248" role="img" aria-label="Dartboard showing your throws">'+board();
+  if(!wait&&phase!=="done"&&phase!=="genfail")s+='<circle class="bullpulse" r="13" fill="none" stroke="#ffd319" stroke-width="1.2" stroke-dasharray="3 2"/>';
+  if(!wait)tries.forEach(function(t,i){
+    var p=pt(100*t.d,t.a),f=fresh&&i===tries.length-1;
+    if(f&&t.ex){s+='<g class="burst">';for(var j=0;j<16;j++){var u=pt(14,j*22.5),v=pt(j%2?34:46,j*22.5);s+='<path d="M'+u+'L'+v+'" stroke="'+(j%2?"#ff3cac":"#ffd319")+'" stroke-width="3" stroke-linecap="square"/>'}s+='</g>'}
+    s+='<g transform="translate('+p[0]+' '+p[1]+')"><g'+(f?' class="fly"':'')+'><circle class="ring" r="3.6"/><path class="dl" d="M0 0L9 -15"/><path class="df" d="M9 -15L16 -21L18 -14Z"/><circle class="tip" r="1.3"/></g>';
+    if(f){var lbl=t.ex?"BULLSEYE!":zone(t).toUpperCase()+(t.d>1?"":"!");s+='<text class="hit" x="0" y="'+(p[1]<-70?22:-26)+'"'+(t.ex?' fill="#ffd319" style="font-size:11px"':"")+'>'+lbl+'</text>'}
+    s+='</g>';
+  });
+  s+='</svg>'+(fresh&&!wait&&tries.length&&tries[tries.length-1].ex?'<div class="flash"></div>':"")+'</div>';
+  return s;
+}
+function hud(){
+  var k=tries.length,live=phase==="play";
+  return'<div class="hud"><span>'+(mode==="endless"?"ENDLESS "+en:"BOARD "+label())+'</span><span class="w">'+(live?"WORTH "+PTS[k]:(solved?"SCORE "+pts():"SCORE 0"))+'</span><span class="ammo" aria-label="'+(5-k)+' darts left">'+[0,1,2,3,4].map(function(j){return'<i class="'+(j<k?"used":"")+'"></i>'}).join("")+'</span></div>';
+}
+function histRows(){return tries.map(function(t,i){return'<div class="try'+(t.ex?" win":"")+'"><span><b>DART '+(i+1)+': '+fmt(t.g)+'</b><small>'+dirTxt(t)+'</small></span><span>'+emo(t)+" "+arrow(t)+'</span></div>'}).join("")}
+function pts(){return solved?PTS[tries.length-1]:0}
+function endlessBtn(primary){return SAMPLE?'<button class="btn'+(primary?"":" pink")+'" id="endless">'+(mode==="endless"&&phase==="done"?"▶ next board":"∞ endless mode")+'</button>':""}
+function render(){
+  document.getElementById("sub").textContent=mode==="endless"?"endless mode. 5 clues, 1 number, 5 darts.":"daily board "+label()+". 5 clues, 1 number, 5 darts.";
+  var h="",i,k=tries.length;
+  if(phase==="intro"){
+    h+=boardSvg()+'<div class="panel"><div class="call" style="font-size:1.05rem">1 NUMBER<br>5 CLUES<br>5 DARTS</div><p class="hint" style="text-align:center">each clue is about something different, and they all share one whole number. clue 1 is a deep cut; clue 5 is common knowledge. every guess throws a dart: the closer your number, the closer it lands. name the exact number to hit the bullseye.</p>';
+    h+='<table><tr><td>bullseye on dart 1</td><td>100</td></tr><tr><td>dart 2</td><td>80</td></tr><tr><td>dart 3</td><td>60</td></tr><tr><td>dart 4</td><td>40</td></tr><tr><td>dart 5</td><td>20</td></tr></table><button class="btn" id="begin">▶ press start</button>'+endlessBtn(false);
+    if(SAMPLE)h+='<p class="note" style="text-align:center">endless mode has Claude write a brand-new board every game, using your own Claude usage.</p>';
+    h+='</div>';
+  }else if(phase==="loading"){
+    h+=boardSvg(true)+'<div class="panel"><div class="call" style="font-size:.95rem">LOADING BOARD<span class="blink">_</span></div><p class="hint" style="text-align:center">Claude is writing five new clues and checking them. the first board can take up to a minute; the next one loads while you play.</p><button class="btn alt" id="cancel">cancel</button></div>';
+  }else if(phase==="genfail"){
+    h+=boardSvg()+'<div class="panel"><div class="call bad" style="font-size:1rem">NO BOARD</div><p class="hint" style="text-align:center">'+esc(genErr)+'</p>'+(SAMPLE?'<button class="btn" id="endless">↻ try again</button>':"")+'<button class="btn alt" id="home">daily board</button></div>';
+  }else if(phase==="play"){
+    h+=hud()+boardSvg()+'<div class="panel"><div class="lab">CLUE '+(k+1)+' / 5</div>';
+    for(i=0;i<=k;i++){h+='<div class="clue'+(i===k?" cur":"")+'"><b>'+(i+1)+'</b>'+esc(P.c[i][0])+'</div>'}
+    if(k)h+='<div class="hist">'+histRows()+'</div>';
+    h+='<p class="hint">what whole number do all the clues share?</p><input id="g" inputmode="numeric" autocomplete="off" placeholder="> your guess" value="'+esc(txt)+'" aria-label="Your guess"><div class="err" id="err">'+esc(errMsg)+'</div><button class="btn" id="go">▶ throw dart '+(k+1)+'</button></div>';
+  }else{
+    h+=hud()+boardSvg()+'<div class="panel">'+(solved?'<div class="call">BULLSEYE!</div><div class="big">+'+pts()+'</div><div class="mid">'+(k===1?"first-dart perfect":"on dart "+k)+'. the answer was '+fmt(P.a)+'</div>':'<div class="call bad">GAME OVER</div><div class="mid">out of darts. the answer was</div><div class="big" style="color:var(--yellow)">'+fmt(P.a)+'</div>')+'</div>';
+    h+='<div class="panel"><div class="lab">YOUR THROWS</div><div class="hist" style="margin-top:0">'+histRows()+'</div></div>';
+    h+='<div class="panel"><div class="lab">WHAT THE CLUES MEANT</div>'+P.c.map(function(c,j){return'<div class="clue"><b>'+(j+1)+'</b>'+esc(c[0])+'<br><em>'+esc(c[1])+':</em> '+fmt(P.a)+'</div>'}).join("")+(P.gen?'<p class="note">Claude wrote this board. if a clue looks wrong, say so in the feedback box below.</p>':"")+'</div>';
+    h+='<pre id="share">Bullseye '+label()+": "+(solved?"🎯 dart "+k+"/5 ("+pts()+")":"X/5")+"\n"+tries.map(function(t){return emo(t)+arrow(t)}).join(" ")+'</pre>'+endlessBtn(true)+'<button class="btn alt" id="copy">copy result</button>'+(SAMPLE?(mode==="endless"?'<button class="btn alt" id="home">daily board</button>':""):'<button class="btn alt" id="again">another board</button>');
+  }
+  var wasFresh=fresh;document.getElementById("app").innerHTML=h;fresh=false;
+  var g=document.getElementById("g"),RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(wasFresh&&!RM){var st=document.querySelector(".stage");if(st)st.scrollIntoView({block:"start",behavior:"smooth"});
+    if(g)setTimeout(function(){if(document.getElementById("g")===g){g.scrollIntoView({block:"center",behavior:"smooth"});g.focus({preventScroll:true})}},1500)}
+  else if(g)g.focus({preventScroll:true});
+}
+function go(){
+  var el=document.getElementById("g");txt=el.value;var g=parse(txt);
+  if(!(g>0)){errMsg="enter a positive number. you can use k, m or b, like 1.5m.";render();return}
+  var k=tries.length,ex=g===P.a,d,ang;
+  if(ex){d=0;ang=0}
+  else{var r=Math.abs(g-P.a)/(P.s||P.a);d=r>.5?1.04+Math.min(.1,(r-.5)*.15):.12+.88*Math.pow(r/.5,.6);
+    var hh=Math.sin((P.a*7+(mode==="endless"?en*13:num+1))*12.9898+(k+1)*78.233)*43758.5453;hh-=Math.floor(hh);ang=9+342*hh}
+  tries.push({g:g,d:d,a:ang,ex:ex});txt="";errMsg="";fresh=true;
+  if(ex){solved=true;phase="done"}else if(tries.length>=5){phase="done"}
+  render();if(phase==="done")logPlay();
+}
+
+/* ---------- endless mode: Claude writes the boards ---------- */
+var FIELDS=["sport","film and TV","history","geography","music","food and drink","the human body","space","games and toys","language and words","law and government","money and business","animals and nature","technology","religion and myth","literature","everyday life","architecture","transport","art","weather","fashion","mathematics","science (not chemistry)"];
+var BANDS=["The answer must be a whole number between 2 and 30.","The answer must be a whole number between 31 and 200.","The answer must be a whole number between 31 and 200.","The answer must be a whole number between 201 and 2,000 that is not a year.","The answer must be a year between 1066 and 2010, and every clue must be about something that happened in that year."];
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function buildPrompt(){
+  var seen=lsGet("bullseye_seen",[]).concat(PUZ.map(function(p){return p.a})),band=pick(BANDS),f1=pick(FIELDS);
+  return [
+"Write one puzzle for Bullseye, a number-guessing game. The puzzle has one hidden whole number and five clues. Every clue is a different real fact whose value is exactly that number.",
+"Players guess after each clue, so the clues must get easier in order. Aim for this share of ordinary adult players being able to name the number from that clue alone:",
+"clue 1: about 5% (a deep cut, but a real, checkable fact)",
+"clue 2: about 15%",
+"clue 3: about 40%",
+"clue 4: about 60%",
+"clue 5: about 85% (general knowledge almost everyone has)",
+"",
+"Rules:",
+"- Each clue comes from a different field. Clue 1 should come from: "+f1+". Pick the other four from different fields such as sport, film, history, geography, music, food, the body, space, games, language, law, money, nature, technology, religion, literature, everyday life.",
+"- Never use the periodic table, chemical elements or atomic numbers.",
+"- Write plain, concrete statements, not riddles or wordplay. The player should understand exactly what is being asked; the challenge is knowing the number.",
+"- Use only stable, widely documented facts that give exactly the answer. No approximations, no counts that vary by source, nothing that changed in the last few years.",
+"- Never write the answer, its digits or its spelled-out form in any clue, and never say it equals another clue.",
+"- "+band,
+"- Do not use any of these answers: "+seen.slice(-80).join(", ")+".",
+"",
+"Before you answer, check every clue: is it certainly true, does it give exactly the answer, and does it sit at the right difficulty? Replace any clue you are not certain of.",
+"",
+"Reply with only JSON in this shape, clues ordered hardest to easiest:",
+'{"answer": 88, "scale": 88, "clues": [{"field": "Music", "clue": "Keys on a standard modern piano.", "reveal": "Keys on a piano"}]}',
+'with exactly five clues. "reveal" is a short label saying what the clue was about. "scale" is how far off still counts as close: use the answer itself, or 100 if the answer is a year.'
+  ].join("\n");
+}
+function validate(v){
+  function bad(){throw{code:"bad_board"}}
+  if(!v||typeof v!=="object")bad();
+  var a=Number(v.answer);if(!Number.isInteger(a)||a<1||a>9999999)bad();
+  if(!Array.isArray(v.clues)||v.clues.length!==5)bad();
+  var re=new RegExp("(^|[^0-9])"+a+"([^0-9]|$)"),c=[];
+  v.clues.forEach(function(x){
+    if(!x||typeof x.clue!=="string"||typeof x.reveal!=="string")bad();
+    var cl=x.clue.trim(),rv=x.reveal.trim();
+    if(cl.length<8||cl.length>300||!rv||rv.length>120)bad();
+    if(re.test(cl.replace(/,/g,"")))bad();
+    if(/periodic table|atomic number|chemical element/i.test(cl))bad();
+    c.push([cl,rv,String(x.field||"").slice(0,40)]);
+  });
+  var s=Number(v.scale);
+  return{a:a,s:(s>0&&isFinite(s))?s:(a>=1000&&a<=2100?100:a),c:c,gen:true};
+}
+function genOnce(signal,bg){
+  var o={modelTier:"complex",cache:false,signal:signal};if(bg)o.fast=false;
+  return SAMPLE.json(buildPrompt(),o).then(validate);
+}
+function prefetch(){
+  if(!SAMPLE||nextP)return;
+  var p=genOnce(new AbortController().signal,true);nextP=p;
+  p.catch(function(){if(nextP===p)nextP=null});
+}
+function genFail(e){
+  var c=e&&e.code;
+  if(c==="cancelled"){phase=back;render();return}
+  if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].indexOf(c)>=0){SAMPLE=null;nextP=null;genErr="Endless mode needs permission to use Claude in this game, so it’s off for now. The daily board still works."}
+  else if(c==="rate_limited")genErr="You’ve hit a Claude usage limit for now. Try endless mode again later.";
+  else if(c==="session_expired")genErr="Your Claude session expired. Sign in again, then try endless mode.";
+  else if(c==="bad_board"||c==="invalid_json"||c==="empty_completion"||c==="refused")genErr="That board came out crooked, so it was thrown away. Try again for a fresh one.";
+  else genErr="Couldn’t reach Claude just now. Try again.";
+  phase="genfail";render();
+}
+async function startEndless(){
+  if(!SAMPLE)return;
+  back=phase==="genfail"?"intro":phase;mode="endless";phase="loading";render();
+  var got=null,p=nextP;nextP=null;
+  if(p){try{got=await p}catch(x){}}
+  if(!got){ctl=new AbortController();try{got=await genOnce(ctl.signal,false)}catch(e){ctl=null;if(e&&e.code==="cancelled"&&back==="intro")mode="daily";genFail(e);return}ctl=null}
+  if(phase!=="loading")return;
+  P=got;var seen=lsGet("bullseye_seen",[]);seen.push(P.a);lsSet("bullseye_seen",seen.slice(-80));
+  en=lsGet("bullseye_endless_n",0)+1;lsSet("bullseye_endless_n",en);
+  tries=[];txt="";errMsg="";solved=false;fresh=false;phase="play";render();
+  prefetch();
+}
+(async function(){
+  try{SAMPLE=window.claude?await claude.use("sample"):null}catch(x){SAMPLE=null}
+  if(SAMPLE&&(phase==="intro"||phase==="done"))render();
+})();
+
+document.getElementById("app").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;
+  if(b.id==="begin"){phase="play";render()}
+  else if(b.id==="go")go();
+  else if(b.id==="endless")startEndless();
+  else if(b.id==="cancel"){if(ctl)ctl.abort();else{phase=back;if(back==="intro")mode="daily";render()}}
+  else if(b.id==="home"){shift=0;start()}
+  else if(b.id==="again"){shift++;start()}
+  else if(b.id==="copy"){var t=document.getElementById("share").textContent;
+    try{navigator.clipboard.writeText(t).then(function(){b.textContent="copied!"},function(){b.textContent="select the text above"})}catch(x){b.textContent="select the text above"}}
+});
+document.getElementById("app").addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.id==="g")go()});
+
+/* ---------- feedback and play logging ---------- */
+function puzzleInfo(){var o={puzzle:label(),mode:mode,answer:P.a};if(P.gen)o.clues=P.c.map(function(c){return c[0]});return o}
+var fbd="";
+document.getElementById("fb").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;
+  if(b.dataset.d){fbd=b.dataset.d;[].forEach.call(document.querySelectorAll(".seg button"),function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});return}
+  if(b.id==="fbs")sendFb(b);
+});
+async function sendFb(b){
+  var ta=document.getElementById("fbt"),m=document.getElementById("fbm"),t=ta.value.trim();
+  if(!fbd&&!t){m.textContent="Pick a difficulty or write a note first.";return}
+  var entry=Object.assign(puzzleInfo(),{difficulty:fbd,note:t,attempts:tries.length,solved:solved,score:phase==="done"?pts():null,finished:phase==="done",at:new Date().toISOString()});
+  b.disabled=true;var saved=false;
+  try{var db=window.claude&&await claude.use("db"),us=window.claude&&await claude.use("user");
+    if(db&&us){var id=await us.id(),ref=db.doc("feedback/"+id),s=await ref.get(),items=(s.exists&&s.data().items)||[];await ref.set({items:items.concat([entry]).slice(-300)});saved=true}}catch(x){}
+  try{var L=lsGet("bullseye_fb",[]);L.push(entry);lsSet("bullseye_fb",L.slice(-100))}catch(x){}
+  b.disabled=false;
+  if(saved){m.textContent="Thanks! Your feedback was saved.";ta.value="";fbd="";[].forEach.call(document.querySelectorAll(".seg button"),function(x){x.setAttribute("aria-pressed","false")})}
+  else{m.textContent="Couldn’t reach shared storage, so this was only kept on this device. Your note is still in the box if you want to copy it."}
+}
+async function logPlay(){
+  try{var db=window.claude&&await claude.use("db"),us=window.claude&&await claude.use("user");
+    if(db&&us){var id=await us.id(),ref=db.doc("plays/"+id),s=await ref.get(),items=(s.exists&&s.data().items)||[];await ref.set({items:items.concat([Object.assign(puzzleInfo(),{solvedOn:solved?tries.length:0,at:new Date().toISOString()})]).slice(-300)})}}catch(x){}
+}
+if(!window.claude){document.getElementById("fb").hidden=true}
+start();
+</script>
+</body>
+</html>
