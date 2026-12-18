@@ -57,6 +57,12 @@ body{position:relative;overflow-x:hidden;overflow-anchor:none}
 .clue b{font:400 .7rem "Press Start 2P",monospace;color:var(--yellow);margin-right:10px;vertical-align:2px}
 .clue em{font-style:normal;color:var(--cyan)}
 .hint{color:var(--muted);margin:12px 0 0}
+.panel.play{margin-top:10px;padding:12px 14px}
+.panel.play .clue.cur{margin-top:0}
+.row{display:flex;gap:8px;align-items:stretch;margin-top:10px}
+.row input{margin-top:0;flex:1;min-width:0}
+.row .btn{width:auto;margin-top:0;flex:none;padding:12px 14px}
+@media(max-width:600px){.sub{display:none}h1{font-size:1.5rem}.hud{margin-top:8px}}
 input{font:400 1.9rem VT323,monospace;width:100%;padding:8px 12px;border:3px solid var(--line);border-radius:0;background:#0e0626;color:var(--yellow);margin-top:10px;caret-color:var(--pink)}
 input::placeholder{color:#5b4a99}
 input:focus-visible,.btn:focus-visible,.fb textarea:focus-visible,.seg button:focus-visible,.fb summary:focus-visible{outline:3px solid var(--pink);outline-offset:3px}
@@ -435,10 +441,9 @@ function render(){
   }else if(phase==="genfail"){
     h+=boardSvg()+'<div class="panel"><div class="call bad" style="font-size:1rem">NO BOARD</div><p class="hint" style="text-align:center">'+esc(genErr)+'</p>'+(SAMPLE?'<button class="btn" id="endless">↻ try again</button>':"")+'<button class="btn alt" id="home">daily board</button></div>';
   }else if(phase==="play"){
-    h+=hud()+boardSvg()+'<div class="panel"><div class="lab">CLUE '+(k+1)+' / 5</div>';
-    for(i=0;i<=k;i++){h+='<div class="clue'+(i===k?" cur":"")+'"><b>'+(i+1)+'</b>'+esc(P.c[i][0])+'</div>'}
-    if(k)h+='<div class="hist">'+histRows()+'</div>';
-    h+='<p class="hint">what whole number do all the clues share?</p><input id="g" inputmode="numeric" autocomplete="off" placeholder="> your guess" value="'+esc(txt)+'" aria-label="Your guess"><div class="err" id="err">'+esc(errMsg)+'</div><button class="btn" id="go">▶ throw dart '+(k+1)+'</button></div>';
+    h+=hud()+boardSvg()+'<div class="panel play"><div class="lab">CLUE '+(k+1)+' / 5'+(k?'':' · WHAT NUMBER DO THE CLUES SHARE?')+'</div><div class="clue cur"><b>'+(k+1)+'</b>'+esc(P.c[k][0])+'</div>';
+    h+='<div class="row"><input id="g" inputmode="numeric" autocomplete="off" placeholder="> guess" value="'+esc(txt)+'" aria-label="Your guess for the shared number"><button class="btn" id="go">▶ THROW</button></div><div class="err" id="err">'+esc(errMsg)+'</div></div>';
+    if(k){h+='<div class="panel"><div class="lab">EARLIER CLUES</div>';for(i=k-1;i>=0;i--)h+='<div class="clue"><b>'+(i+1)+'</b>'+esc(P.c[i][0])+'</div>';h+='<div class="lab" style="margin-top:14px">YOUR THROWS</div><div class="hist" style="margin-top:0">'+histRows()+'</div></div>'}
   }else{
     h+=hud()+boardSvg()+'<div class="panel'+(fresh?' later':'')+'">'+(solved?'<div class="call">BULLSEYE!</div><div class="big">+'+pts()+'</div><div class="mid">'+(k===1?"first-dart perfect":"on dart "+k)+'. the answer was '+fmt(P.a)+'</div>':'<div class="call bad">GAME OVER</div><div class="mid">out of darts. the answer was</div><div class="big" style="color:var(--yellow)">'+fmt(P.a)+'</div>')+'</div>';
     h+='<div class="panel"><div class="lab">YOUR THROWS</div><div class="hist" style="margin-top:0">'+histRows()+'</div></div>';
@@ -448,7 +453,7 @@ function render(){
   var wasFresh=fresh;document.getElementById("app").innerHTML=h;fresh=false;var stg=document.querySelector(".stage");if(stg)SCENE.mount(stg);
   var g=document.getElementById("g"),RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(wasFresh&&!RM){flyDart();camera();
-    if(g)setTimeout(function(){if(document.getElementById("g")===g){g.scrollIntoView({block:"center",behavior:"smooth"});g.focus({preventScroll:true})}},camHold(false)+CAM_OUT+2200)}
+    if(g)setTimeout(function(){if(document.getElementById("g")===g){g.scrollIntoView({block:"nearest",behavior:"smooth"});g.focus({preventScroll:true})}},camHold(false)+CAM_OUT+2200)}
   else if(g)g.focus({preventScroll:true});
 }
 function go(){
