@@ -58,6 +58,13 @@ body{position:relative;overflow-x:hidden;overflow-anchor:none}
 .clue em{font-style:normal;color:var(--cyan)}
 .hint{color:var(--muted);margin:12px 0 0}
 .panel.play{margin-top:10px;padding:12px 14px}
+.intro{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(6,2,18,.62)}
+.intro .panel{margin:0;width:100%;max-width:420px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;text-align:center;box-shadow:0 0 0 3px var(--bg),0 0 40px rgba(45,226,230,.45)}
+.intro .call{font-size:1.15rem;line-height:1.5}
+.intro .hint{margin:10px 0 0;color:#d9cffc}
+.intro .btn{font-size:.9rem;padding:18px 14px;margin-top:16px}
+.intro table{margin-top:14px;text-align:left}
+.intro td{padding:3px 0}
 .panel.play .clue.cur{margin-top:0}
 .row{display:flex;gap:8px;align-items:stretch;margin-top:10px}
 .row input{margin-top:0;flex:1;min-width:0}
@@ -432,10 +439,11 @@ function render(){
   document.getElementById("sub").textContent=mode==="endless"?"endless mode. 5 clues, 1 number, 5 darts.":"daily board "+label()+". 5 clues, 1 number, 5 darts.";
   var h="",i,k=tries.length;
   if(phase==="intro"){
-    h+=boardSvg()+'<div class="panel"><div class="call" style="font-size:1.05rem">1 NUMBER<br>5 CLUES<br>5 DARTS</div><p class="hint" style="text-align:center">each clue is about something different, and they all share one whole number. clue 1 is a deep cut; clue 5 is common knowledge. every guess throws a dart: the closer your number, the closer it lands. name the exact number to hit the bullseye.</p>';
-    h+='<table><tr><td>bullseye on dart 1</td><td>100</td></tr><tr><td>dart 2</td><td>80</td></tr><tr><td>dart 3</td><td>60</td></tr><tr><td>dart 4</td><td>40</td></tr><tr><td>dart 5</td><td>20</td></tr></table><button class="btn" id="begin">▶ press start</button>'+endlessBtn(false);
+    h+=boardSvg()+'<div class="intro" role="dialog" aria-modal="true" aria-labelledby="ititle"><div class="panel"><div class="call" id="ititle">1 NUMBER<br>5 CLUES<br>5 DARTS</div><p class="hint">each clue is about something different, and they all share one whole number. clue 1 is a deep cut; clue 5 is common knowledge.</p><p class="hint">every guess throws a dart: the closer your number, the closer it lands. name the exact number to hit the bullseye.</p>';
+    h+='<button class="btn" id="begin">▶ press start</button>'+endlessBtn(false);
+    h+='<table><tr><td>bullseye on dart 1</td><td>100</td></tr><tr><td>dart 2</td><td>80</td></tr><tr><td>dart 3</td><td>60</td></tr><tr><td>dart 4</td><td>40</td></tr><tr><td>dart 5</td><td>20</td></tr></table>';
     if(SAMPLE)h+='<p class="note" style="text-align:center">endless mode has Claude write a brand-new board every game, using your own Claude usage.</p>';
-    h+='</div>';
+    h+='</div></div>';
   }else if(phase==="loading"){
     h+=boardSvg(true)+'<div class="panel"><div class="call" style="font-size:.95rem">LOADING BOARD<span class="blink">_</span></div><p class="hint" style="text-align:center">Claude is writing five new clues and checking them. the first board can take up to a minute; the next one loads while you play.</p><button class="btn alt" id="cancel">cancel</button></div>';
   }else if(phase==="genfail"){
@@ -455,6 +463,7 @@ function render(){
   if(wasFresh&&!RM){flyDart();camera();
     if(g)setTimeout(function(){if(document.getElementById("g")===g){g.scrollIntoView({block:"nearest",behavior:"smooth"});g.focus({preventScroll:true})}},camHold(false)+CAM_OUT+2200)}
   else if(g)g.focus({preventScroll:true});
+  if(phase==="intro"){window.scrollTo(0,0);var bb=document.getElementById("begin");if(bb)bb.focus({preventScroll:true})}
 }
 function go(){
   var el=document.getElementById("g");txt=el.value;var g=parse(txt);
