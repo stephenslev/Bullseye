@@ -28,7 +28,8 @@ h1{font:400 1.9rem/1.1 "Press Start 2P",ui-monospace,monospace;margin:4px 0 0;co
 .ammo{display:flex;gap:4px}.ammo i{width:9px;height:16px;background:var(--yellow);box-shadow:inset 0 -5px 0 var(--pink)}.ammo i.used{background:#2a1b5e;box-shadow:none}
 .stage{position:relative;z-index:5;aspect-ratio:128/152}
 #bar{position:absolute;left:0;top:0;z-index:0;pointer-events:none;image-rendering:pixelated;image-rendering:crisp-edges}
-body{position:relative;overflow-x:hidden;overflow-anchor:none}
+html{overflow-x:hidden;overflow-x:clip}
+body{position:relative;overflow-x:hidden;overflow-x:clip;overflow-anchor:none}
 .stage .board{position:absolute;left:16.88%;top:5%;width:66.24%;max-width:none;margin:0}
 .stage.shake{animation:shake .35s steps(2) 1.9s both}
 @keyframes shake{0%{transform:translate(0,0)}20%{transform:translate(-5px,3px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(3px,2px)}100%{transform:none}}
@@ -72,6 +73,12 @@ body.cam h1,body.cam .sub,body.cam .hud,body.cam .panel{opacity:0}
 .how li::before{content:counter(n);position:absolute;left:0;top:1px;width:24px;height:24px;display:grid;place-items:center;font:400 .62rem "Press Start 2P",monospace;background:var(--yellow);color:var(--dark)}
 .how b{color:var(--ink);font-weight:400;background:rgba(255,211,25,.14);padding:0 3px}
 .how b.hi{color:#ff5d8f;background:none}.how b.lo{color:#5ff2f5;background:none}
+.endpop .call{font-size:1.6rem}
+.endline{margin:12px 0 0;font-size:1.5rem;color:#d9cffc}.endline b{color:var(--yellow);font-weight:400}
+.endrow{display:flex;justify-content:center;gap:6px;margin-top:12px;font-size:1.6rem}
+.endpop .big{margin-top:8px}
+.endpop textarea{width:100%;margin-top:12px;font:inherit;background:#0e0626;color:var(--ink);border:3px solid var(--line);padding:8px}
+.endpop{animation:appear .35s both}
 .intro .ex{text-align:left;color:var(--muted);margin:4px 0 0;font-size:1.15rem}
 .intro .btn{font-size:.9rem;padding:16px 14px;margin-top:12px}
 .intro #begin{position:sticky;bottom:0;box-shadow:0 6px 0 #a8820b,0 -14px 14px 4px rgba(20,10,51,.95)}
@@ -142,7 +149,30 @@ var SAMPLE=null,ctl=null,nextP=null,genErr="",back="intro";
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function lsGet(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(x){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(x){}}
-function start(){mode="daily";num=DAY+shift;var n=PUZ.length;P=PUZ[((num%n)+n)%n];tries=[];txt="";errMsg="";phase=shift?"play":"intro";solved=false;fresh=false;SCENE.reset();render()}
+var SITE="https://stephenslev.github.io/Bullseye/",endT=null;
+function shareText(){var k=tries.length;return "🎯 Bullseye "+label()+": "+(solved?"bullseye in "+k+" attempt"+(k>1?"s":"")+"!":"missed all 5 darts")+"\n"+tries.map(function(t){return emo(t)+arrow(t)}).join(" ")+"\nCan you hit it? "+SITE}
+function doShare(btn){
+  SFX.blip();var txt=shareText(),done=function(m){btn.textContent=m};
+  function copy(){try{navigator.clipboard.writeText(txt).then(function(){done("COPIED! PASTE IT ANYWHERE")},fallback)}catch(x){fallback()}}
+  function fallback(){var ta=document.getElementById("endtxt");if(ta){ta.hidden=false;ta.value=txt;ta.focus();ta.select()}done("COPY THE TEXT ABOVE")}
+  if(navigator.share&&TOUCH){navigator.share({text:txt}).then(function(){done("SHARED!")},function(e){if(!e||e.name!=="AbortError")copy()})}else copy();
+}
+function closeEnd(){var o=document.getElementById("endpop");if(o)o.remove();document.removeEventListener("keydown",endKey)}
+function endKey(e){if(e.key==="Escape")closeEnd()}
+function showEnd(){
+  closeEnd();var k=tries.length,o=document.createElement("div");o.id="endpop";o.className="intro endpop";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-labelledby","endttl");
+  o.innerHTML='<div class="panel"><div class="call'+(solved?'':' bad')+'" id="endttl">'+(solved?'BULLSEYE!':'SO CLOSE…')+'</div>'
+    +'<p class="endline">'+(solved?'You hit it in <b>'+k+' attempt'+(k>1?'s':'')+'</b>':'Out of darts. The number was <b>'+fmt(P.a)+'</b>')+'</p>'
+    +'<div class="endrow" aria-label="Your throws">'+tries.map(function(t){return'<span>'+emo(t)+'</span>'}).join("")+'</div>'
+    +(solved?'<div class="big">+'+pts()+'</div>':'')
+    +'<textarea id="endtxt" hidden readonly rows="4" aria-label="Your result to copy"></textarea>'
+    +'<button class="btn" id="endshare">↗ share your results</button><button class="btn alt" id="endclose">see the clues</button></div>';
+  document.body.appendChild(o);
+  o.addEventListener("click",function(e){var b=e.target.closest("button");if(e.target===o||b&&b.id==="endclose")closeEnd();else if(b&&b.id==="endshare")doShare(b)});
+  document.addEventListener("keydown",endKey);
+  var sb=document.getElementById("endshare");if(sb)sb.focus({preventScroll:true});
+}
+function start(){closeEnd();clearTimeout(endT);mode="daily";num=DAY+shift;var n=PUZ.length;P=PUZ[((num%n)+n)%n];tries=[];txt="";errMsg="";phase=shift?"play":"intro";solved=false;fresh=false;SCENE.reset();render()}
 function label(){return mode==="endless"?"endless #"+en:"#"+(num+1)}
 function fmt(n){return n.toLocaleString("en-US")}
 function parse(s){var m=String(s).toLowerCase().replace(/[,\s]/g,"").match(/^(\d*\.?\d+)(k|m|b|thousand|million|billion)?$/);if(!m)return NaN;return parseFloat(m[1])*({k:1e3,thousand:1e3,m:1e6,million:1e6,b:1e9,billion:1e9}[m[2]]||1)}
@@ -303,11 +333,11 @@ var SCENE=(function(){
     if(!stageEl||!document.body.contains(stageEl))stageEl=document.querySelector(".stage");if(!stageEl)return;
     var r=stageEl.getBoundingClientRect(),sx=window.scrollX||0,sy=window.scrollY||0,s=r.width/128;if(!(s>0))return;
     var mb=document.querySelector("main").getBoundingClientRect().bottom+sy,docH=Math.max(window.innerHeight,mb+24),docW=document.documentElement.clientWidth;
-    var w=Math.ceil(docW/s)+1,h=Math.ceil(docH/s)+1,ox=Math.round((r.left+sx)/s),oy=Math.round((r.top+sy)/s);
+    var w=Math.ceil(docW/s),h=Math.ceil(docH/s)+1,ox=Math.round((r.left+sx)/s),oy=Math.round((r.top+sy)/s);
     var key=[w,h,ox,oy,s.toFixed(3)].join();if(key===L.key)return;
     var pk=L.w!==w||L.ox!==ox||L.oy!==oy;
     L={w:w,h:h,s:s,ox:ox,oy:oy,key:key};
-    cv.width=w;cv.height=h;cv.style.width=(w*s)+"px";cv.style.height=(h*s)+"px";cx.imageSmoothingEnabled=false;
+    cv.width=w;cv.height=h;cv.style.width=Math.min(w*s,docW)+"px";cv.style.objectFit="cover";cv.style.objectPosition="left top";cv.style.height=(h*s)+"px";cx.imageSmoothingEnabled=false;
     if(pk)buildPeople();
     buildBG();
   }
@@ -506,7 +536,7 @@ function render(){
     h+=hud()+boardSvg()+'<div class="panel'+(fresh?' later':'')+'">'+(solved?'<div class="call">BULLSEYE!</div><div class="big">+'+pts()+'</div><div class="mid">'+(k===1?"first-dart perfect":"on dart "+k)+'. the answer was '+fmt(P.a)+'</div>':'<div class="call bad">GAME OVER</div><div class="mid">out of darts. the answer was</div><div class="big" style="color:var(--yellow)">'+fmt(P.a)+'</div>')+'</div>';
     h+='<div class="panel"><div class="lab">YOUR THROWS</div><div class="hist" style="margin-top:0">'+histRows()+'</div></div>';
     h+='<div class="panel"><div class="lab">WHAT THE CLUES MEANT</div>'+P.c.map(function(c,j){return'<div class="clue"><b>'+(j+1)+'</b>'+esc(c[0])+'<br><em>'+esc(c[1])+':</em> '+fmt(P.a)+'</div>'}).join("")+(P.gen?'<p class="note">Claude wrote this board. if a clue looks wrong, say so in the feedback box below.</p>':"")+'</div>';
-    h+='<pre id="share">Bullseye '+label()+": "+(solved?"🎯 dart "+k+"/5 ("+pts()+")":"X/5")+"\n"+tries.map(function(t){return emo(t)+arrow(t)}).join(" ")+'</pre>'+endlessBtn(true)+'<button class="btn alt" id="copy">copy result</button>'+(SAMPLE?(mode==="endless"?'<button class="btn alt" id="home">daily board</button>':""):"");
+    h+='<pre id="share">'+esc(shareText())+'</pre>'+endlessBtn(true)+'<button class="btn" id="copy">↗ share your results</button>'+(SAMPLE?(mode==="endless"?'<button class="btn alt" id="home">daily board</button>':""):"");
   }
   var wasFresh=fresh;document.getElementById("app").innerHTML=h;fresh=false;var stg=document.querySelector(".stage");if(stg)SCENE.mount(stg);
   var g=document.getElementById("g"),RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -528,6 +558,7 @@ function go(){
   var rd=RMm?0:camHold(ex)+Math.round(CAM_OUT*.75);
   SFX.throwDart(fd,d<=1,ex);if(far){SCENE.upset(far.ids,fd,far.lamp);SFX.oops(fd,far.lamp)}SFX.react(cl,ex,lost,rd);SCENE.react(cl,ex,lost,rd);
   if(ex){solved=true;phase="done"}else if(tries.length>=5){phase="done"}
+  if(phase==="done"){clearTimeout(endT);endT=setTimeout(showEnd,(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)?600:camHold(ex)+CAM_OUT+1300)}
   render();if(phase==="done")logPlay();
 }
 
@@ -623,8 +654,7 @@ document.getElementById("app").addEventListener("click",function(e){
   else if(b.id==="cancel"){if(ctl)ctl.abort();else{phase=back;if(back==="intro")mode="daily";render()}}
   else if(b.id==="home"){shift=0;start()}
   else if(b.id==="again"){shift++;start()}
-  else if(b.id==="copy"){SFX.blip();var t=document.getElementById("share").textContent;
-    try{navigator.clipboard.writeText(t).then(function(){b.textContent="copied!"},function(){b.textContent="select the text above"})}catch(x){b.textContent="select the text above"}}
+  else if(b.id==="copy"){doShare(b)}
 });
 document.getElementById("app").addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.id==="g")go()});
 
