@@ -76,7 +76,8 @@ body.cam h1,body.cam .sub,body.cam .hud,body.cam .panel{opacity:0}
 .endpop .call{font-size:1.6rem}
 .endline{margin:12px 0 0;font-size:1.5rem;color:#d9cffc}.endline b{color:var(--yellow);font-weight:400}
 .endrow{display:flex;justify-content:center;gap:6px;margin-top:12px;font-size:1.6rem}
-.endpop .big{margin-top:8px}
+.endpop .big{margin-top:10px;font-size:2.8rem}
+.ekey{margin:8px 0 0;color:var(--muted);font-size:1.1rem}
 .endpop textarea{width:100%;margin-top:12px;font:inherit;background:#0e0626;color:var(--ink);border:3px solid var(--line);padding:8px}
 .endpop{animation:appear .35s both}
 .intro .ex{text-align:left;color:var(--muted);margin:4px 0 0;font-size:1.15rem}
@@ -150,7 +151,9 @@ function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp
 function lsGet(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(x){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(x){}}
 var SITE="https://stephenslev.github.io/Bullseye/",endT=null;
-function shareText(){var k=tries.length;return "🎯 Bullseye "+label()+": "+(solved?"bullseye in "+k+" attempt"+(k>1?"s":"")+"!":"missed all 5 darts")+"\n"+tries.map(function(t){return emo(t)+arrow(t)}).join(" ")+"\nCan you hit it? "+SITE}
+var TITLES=["Bar Legend","Sharpshooter","Regular","Lucky Shot","Last Call"];
+function rank(){return solved?TITLES[tries.length-1]:"Buying the next round"}
+function shareText(){var k=tries.length;return solved?"🎯 I got today’s Bullseye in "+k+"/5 attempts, can you beat me?\n"+SITE:"🎯 Today’s Bullseye beat me. Can you hit it?\n"+SITE}
 function doShare(btn){
   SFX.blip();var txt=shareText(),done=function(m){btn.textContent=m};
   function copy(){try{navigator.clipboard.writeText(txt).then(function(){done("COPIED! PASTE IT ANYWHERE")},fallback)}catch(x){fallback()}}
@@ -162,9 +165,9 @@ function endKey(e){if(e.key==="Escape")closeEnd()}
 function showEnd(){
   closeEnd();var k=tries.length,o=document.createElement("div");o.id="endpop";o.className="intro endpop";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-labelledby","endttl");
   o.innerHTML='<div class="panel"><div class="call'+(solved?'':' bad')+'" id="endttl">'+(solved?'BULLSEYE!':'SO CLOSE…')+'</div>'
-    +'<p class="endline">'+(solved?'You hit it in <b>'+k+' attempt'+(k>1?'s':'')+'</b>':'Out of darts. The number was <b>'+fmt(P.a)+'</b>')+'</p>'
+    +(solved?'<div class="big">'+k+'/5</div><p class="endline">'+(k===1?'🏆 ':'')+'<b>'+rank()+'</b></p>':'<p class="endline">Out of darts. The number was <b>'+fmt(P.a)+'</b></p><p class="endline" style="font-size:1.2rem">'+rank()+'</p>')
     +'<div class="endrow" aria-label="Your throws">'+tries.map(function(t){return'<span>'+emo(t)+'</span>'}).join("")+'</div>'
-    +(solved?'<div class="big">+'+pts()+'</div>':'')
+    +'<p class="ekey">🟩 close · 🟨 warm · 🟧 cold · 🟥 way off</p>'
     +'<textarea id="endtxt" hidden readonly rows="4" aria-label="Your result to copy"></textarea>'
     +'<button class="btn" id="endshare">↗ share your results</button><button class="btn alt" id="endclose">see the clues</button></div>';
   document.body.appendChild(o);
@@ -504,7 +507,7 @@ function boardSvg(wait){
 }
 function hud(){
   var k=tries.length,live=phase==="play";
-  return'<div class="hud"><span>'+(mode==="endless"?"ENDLESS "+en:"BOARD "+label())+'</span><span class="w">'+(live?"WORTH "+PTS[k]:(solved?"SCORE "+pts():"SCORE 0"))+'</span><span class="ammo" aria-label="'+(5-k)+' darts left">'+[0,1,2,3,4].map(function(j){return'<i class="'+(j<k?"used":"")+'"></i>'}).join("")+'</span></div>';
+  return'<div class="hud"><span>'+(mode==="endless"?"ENDLESS "+en:"BOARD "+label())+'</span><span class="w">'+(live?"DART "+(k+1)+" OF 5":(solved?"HIT IN "+k+"/5":"MISSED"))+'</span><span class="ammo" aria-label="'+(5-k)+' darts left">'+[0,1,2,3,4].map(function(j){return'<i class="'+(j<k?"used":"")+'"></i>'}).join("")+'</span></div>';
 }
 function histRows(){return tries.map(function(t,i){return'<div class="try'+(t.ex?" win":"")+'"><span><b>DART '+(i+1)+': '+fmt(t.g)+'</b><small>'+dirTxt(t)+'</small></span><span>'+emo(t)+" "+arrow(t)+'</span></div>'}).join("")}
 function pts(){return solved?PTS[tries.length-1]:0}
@@ -517,10 +520,10 @@ function render(){
       +'<li>There’s <b>one secret number</b>. Five clues on different topics all share it.</li>'
       +'<li><b>Type a guess</b> to throw a dart.</li>'
       +'<li>Missed? It says <b class="hi">TOO HIGH</b> or <b class="lo">TOO LOW</b>, and an <b>easier clue</b> appears.</li>'
-      +'<li>Hit the <b>exact number</b> for a bullseye. Fewer darts, more points.</li></ol>'
+      +'<li>Hit the <b>exact number</b> for a bullseye, in as few darts as you can.</li></ol>'
       +'<p class="ex">e.g. if it were 7: “Wonders of the ancient world” (hard) … “Days in a week” (easy)</p>';
     h+='<button class="btn" id="begin">▶ press start</button>'+endlessBtn(false);
-    h+='<table><tr><td>bullseye on dart 1</td><td>100</td></tr><tr><td>dart 2</td><td>80</td></tr><tr><td>dart 3</td><td>60</td></tr><tr><td>dart 4</td><td>40</td></tr><tr><td>dart 5</td><td>20</td></tr></table>';
+    h+='<p class="ex" style="margin-top:12px">Your score is how many darts it took:</p><table>'+TITLES.map(function(n,i){return'<tr><td>'+(i+1)+'/5</td><td>'+(i?'':'🏆 ')+n+'</td></tr>'}).join("")+'<tr><td>missed</td><td>Buying the next round</td></tr></table>';
     if(SAMPLE)h+='<p class="note" style="text-align:center">endless mode has Claude write a brand-new board every game, using your own Claude usage.</p>';
     h+='</div></div>';
   }else if(phase==="loading"){
@@ -533,7 +536,7 @@ function render(){
     h+='<div class="row"><input id="g" inputmode="numeric" autocomplete="off" placeholder="> guess" value="'+esc(txt)+'" aria-label="Your guess for the shared number"><button class="btn" id="go">▶ THROW</button></div><div class="err" id="err">'+esc(errMsg)+'</div></div>';
     if(k){h+='<div class="panel"><div class="lab">EARLIER CLUES</div>';for(i=k-1;i>=0;i--)h+='<div class="clue"><b>'+(i+1)+'</b>'+esc(P.c[i][0])+'</div>';h+='<div class="lab" style="margin-top:14px">YOUR THROWS</div><div class="hist" style="margin-top:0">'+histRows()+'</div></div>'}
   }else{
-    h+=hud()+boardSvg()+'<div class="panel'+(fresh?' later':'')+'">'+(solved?'<div class="call">BULLSEYE!</div><div class="big">+'+pts()+'</div><div class="mid">'+(k===1?"first-dart perfect":"on dart "+k)+'. the answer was '+fmt(P.a)+'</div>':'<div class="call bad">GAME OVER</div><div class="mid">out of darts. the answer was</div><div class="big" style="color:var(--yellow)">'+fmt(P.a)+'</div>')+'</div>';
+    h+=hud()+boardSvg()+'<div class="panel'+(fresh?' later':'')+'">'+(solved?'<div class="call">BULLSEYE!</div><div class="big">'+k+'/5</div><div class="mid">'+rank()+'. the answer was '+fmt(P.a)+'</div>':'<div class="call bad">GAME OVER</div><div class="mid">out of darts. the answer was</div><div class="big" style="color:var(--yellow)">'+fmt(P.a)+'</div>')+'</div>';
     h+='<div class="panel"><div class="lab">YOUR THROWS</div><div class="hist" style="margin-top:0">'+histRows()+'</div></div>';
     h+='<div class="panel"><div class="lab">WHAT THE CLUES MEANT</div>'+P.c.map(function(c,j){return'<div class="clue"><b>'+(j+1)+'</b>'+esc(c[0])+'<br><em>'+esc(c[1])+':</em> '+fmt(P.a)+'</div>'}).join("")+(P.gen?'<p class="note">Claude wrote this board. if a clue looks wrong, say so in the feedback box below.</p>':"")+'</div>';
     h+='<pre id="share">'+esc(shareText())+'</pre>'+endlessBtn(true)+'<button class="btn" id="copy">↗ share your results</button>'+(SAMPLE?(mode==="endless"?'<button class="btn alt" id="home">daily board</button>':""):"");
