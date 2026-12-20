@@ -41,7 +41,10 @@ body{position:relative;overflow-x:hidden;overflow-anchor:none}
 .late{animation:appear .25s 1.9s both}
 @keyframes appear{from{opacity:0}}
 .later{animation:appear .4s 3.3s both}
-.hit{font:400 7px "Press Start 2P",monospace;text-anchor:middle;fill:#fff;stroke:#1a0b3a;stroke-width:2;paint-order:stroke;animation:rise 1.6s ease-out 1.95s both}
+.hit{font:400 7px "Press Start 2P",monospace;text-anchor:middle;fill:#fff;stroke:#1a0b3a;stroke-width:2.4;paint-order:stroke;animation:rise 2.6s ease-out 1.95s both}
+.hit text{text-anchor:middle;stroke:#1a0b3a;stroke-width:2.4;paint-order:stroke;font-family:"Press Start 2P",monospace}
+.last{display:flex;justify-content:space-between;gap:8px;font:400 .62rem/1.5 "Press Start 2P",monospace;margin:0 0 8px;padding:8px 10px;border:2px solid var(--line);background:#0e0626}
+.last .hi{color:#ff5d8f}.last .lo{color:#5ff2f5}
 @keyframes rise{0%{opacity:0;transform:translateY(4px)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-12px)}}
 .burst{animation:burst .9s ease-out 1.9s both}
 @keyframes burst{0%{transform:scale(.15);opacity:0}8%{transform:scale(.25);opacity:1}100%{transform:scale(1.7);opacity:0}}
@@ -62,9 +65,16 @@ h1,.sub,.hud,.panel{transition:opacity .35s}
 body.cam h1,body.cam .sub,body.cam .hud,body.cam .panel{opacity:0}
 .intro{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(6,2,18,.62)}
 .intro .panel{margin:0;width:100%;max-width:420px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;text-align:center;box-shadow:0 0 0 3px var(--bg),0 0 40px rgba(45,226,230,.45)}
-.intro .call{font-size:1.15rem;line-height:1.5}
+.intro .call{font-size:1.15rem;line-height:1.4}
 .intro .hint{margin:10px 0 0;color:#d9cffc}
-.intro .btn{font-size:.9rem;padding:18px 14px;margin-top:16px}
+.how{text-align:left;margin:12px 0 0;padding:0;list-style:none;counter-reset:n}
+.how li{counter-increment:n;position:relative;padding:0 0 7px 32px;line-height:1.1;font-size:1.3rem}
+.how li::before{content:counter(n);position:absolute;left:0;top:1px;width:24px;height:24px;display:grid;place-items:center;font:400 .62rem "Press Start 2P",monospace;background:var(--yellow);color:var(--dark)}
+.how b{color:var(--ink);font-weight:400;background:rgba(255,211,25,.14);padding:0 3px}
+.how b.hi{color:#ff5d8f;background:none}.how b.lo{color:#5ff2f5;background:none}
+.intro .ex{text-align:left;color:var(--muted);margin:4px 0 0;font-size:1.15rem}
+.intro .btn{font-size:.9rem;padding:16px 14px;margin-top:12px}
+.intro #begin{position:sticky;bottom:0;box-shadow:0 6px 0 #a8820b,0 -14px 14px 4px rgba(20,10,51,.95)}
 .intro table{margin-top:14px;text-align:left}
 .intro td{padding:3px 0}
 .panel.play .clue.cur{margin-top:0}
@@ -429,7 +439,8 @@ function boardSvg(wait){
     var p=pt(100*t.d,t.a),f=fresh&&i===tries.length-1,rot=-78+((i*37)%18)-9;if(f){LAND=p;LANDROT=rot}
     if(f&&t.ex){s+='<g class="burst">';for(var j=0;j<16;j++){var u=pt(14,j*22.5),v=pt(j%2?34:46,j*22.5);s+='<path d="M'+u+'L'+v+'" stroke="'+(j%2?"#ff3cac":"#ffd319")+'" stroke-width="3" stroke-linecap="square"/>'}s+='</g>'}
     s+='<g transform="translate('+p[0]+' '+p[1]+')"><g class="'+(f?'late':'')+'" opacity=".5"><g transform="translate(3 4.2) rotate('+rot+') scale(1.3)" filter="url(#dsh)"><use href="#dartsh"/></g></g><circle class="'+(f?'late':'')+'" r="1.2" fill="#0b0420" opacity=".85"/><g'+(f?' id="flyer"':'')+'><use href="#dart" transform="rotate('+rot+') scale(1.3)"/></g>';
-    if(f){var lbl=t.ex?"BULLSEYE!":zone(t).toUpperCase()+(t.d>1?"":"!");s+='<text class="hit" x="0" y="'+18+'"'+(t.ex?' fill="#ffd319" style="font-size:11px"':"")+'>'+lbl+'</text>'}
+    if(f){if(t.ex)s+='<text class="hit" x="0" y="20" fill="#ffd319" style="font-size:13px">BULLSEYE!</text>';
+      else{var hi=t.g>P.a,lx=Math.max(-70,Math.min(70,-p[0])),ly=p[1]>40?-22:22;s+='<g class="hit"><text x="'+lx+'" y="'+ly+'" fill="'+(hi?'#ff5d8f':'#5ff2f5')+'" style="font-size:11px">'+(hi?'TOO HIGH':'TOO LOW')+'</text><text x="'+lx+'" y="'+(ly+11)+'" style="font-size:5.5px">'+zone(t).toUpperCase()+'</text></g>'}}
     s+='</g>';
   });
   s+='</svg>'+(fresh&&!wait&&tries.length&&tries[tries.length-1].ex?'<div class="flash"></div>':"")+'</div>';
@@ -446,7 +457,12 @@ function render(){
   document.getElementById("sub").textContent=mode==="endless"?"endless mode. 5 clues, 1 number, 5 darts.":"daily board "+label()+". 5 clues, 1 number, 5 darts.";
   var h="",i,k=tries.length;
   if(phase==="intro"){
-    h+=boardSvg()+'<div class="intro" role="dialog" aria-modal="true" aria-labelledby="ititle"><div class="panel"><div class="call" id="ititle">1 NUMBER<br>5 CLUES<br>5 DARTS</div><p class="hint">each clue is about something different, and they all share one whole number. clue 1 is a deep cut; clue 5 is common knowledge.</p><p class="hint">every guess throws a dart: the closer your number, the closer it lands. name the exact number to hit the bullseye.</p>';
+    h+=boardSvg()+'<div class="intro" role="dialog" aria-modal="true" aria-labelledby="ititle"><div class="panel"><div class="call" id="ititle">HOW TO PLAY</div><ol class="how">'
+      +'<li>There’s <b>one secret number</b>. Five clues on different topics all share it.</li>'
+      +'<li><b>Type a guess</b> to throw a dart.</li>'
+      +'<li>Missed? It says <b class="hi">TOO HIGH</b> or <b class="lo">TOO LOW</b>, and an <b>easier clue</b> appears.</li>'
+      +'<li>Hit the <b>exact number</b> for a bullseye. Fewer darts, more points.</li></ol>'
+      +'<p class="ex">e.g. if it were 7: “Wonders of the ancient world” (hard) … “Days in a week” (easy)</p>';
     h+='<button class="btn" id="begin">▶ press start</button>'+endlessBtn(false);
     h+='<table><tr><td>bullseye on dart 1</td><td>100</td></tr><tr><td>dart 2</td><td>80</td></tr><tr><td>dart 3</td><td>60</td></tr><tr><td>dart 4</td><td>40</td></tr><tr><td>dart 5</td><td>20</td></tr></table>';
     if(SAMPLE)h+='<p class="note" style="text-align:center">endless mode has Claude write a brand-new board every game, using your own Claude usage.</p>';
@@ -456,7 +472,8 @@ function render(){
   }else if(phase==="genfail"){
     h+=boardSvg()+'<div class="panel"><div class="call bad" style="font-size:1rem">NO BOARD</div><p class="hint" style="text-align:center">'+esc(genErr)+'</p>'+(SAMPLE?'<button class="btn" id="endless">↻ try again</button>':"")+'<button class="btn alt" id="home">daily board</button></div>';
   }else if(phase==="play"){
-    h+=hud()+boardSvg()+'<div class="panel play"><div class="lab">CLUE '+(k+1)+' / 5'+(k?'':' · WHAT NUMBER DO THE CLUES SHARE?')+'</div><div class="clue cur"><b>'+(k+1)+'</b>'+esc(P.c[k][0])+'</div>';
+    var lt=k?tries[k-1]:null;
+    h+=hud()+boardSvg()+'<div class="panel play">'+(lt?'<div class="last" role="status"><span>DART '+k+': '+fmt(lt.g)+'</span><span class="'+(lt.g>P.a?'hi':'lo')+'">'+(lt.g>P.a?'TOO HIGH ▼':'TOO LOW ▲')+'</span></div>':'')+'<div class="lab">CLUE '+(k+1)+' / 5'+(k?' · AN EASIER CLUE':' · WHAT NUMBER DO THE CLUES SHARE?')+'</div><div class="clue cur"><b>'+(k+1)+'</b>'+esc(P.c[k][0])+'</div>';
     h+='<div class="row"><input id="g" inputmode="numeric" autocomplete="off" placeholder="> guess" value="'+esc(txt)+'" aria-label="Your guess for the shared number"><button class="btn" id="go">▶ THROW</button></div><div class="err" id="err">'+esc(errMsg)+'</div></div>';
     if(k){h+='<div class="panel"><div class="lab">EARLIER CLUES</div>';for(i=k-1;i>=0;i--)h+='<div class="clue"><b>'+(i+1)+'</b>'+esc(P.c[i][0])+'</div>';h+='<div class="lab" style="margin-top:14px">YOUR THROWS</div><div class="hist" style="margin-top:0">'+histRows()+'</div></div>'}
   }else{
