@@ -518,13 +518,13 @@ function render(){
   var h="",i,k=tries.length;
   if(phase==="intro"){
     h+=boardSvg()+'<div class="intro" role="dialog" aria-modal="true" aria-labelledby="ititle"><div class="panel"><div class="call" id="ititle">HOW TO PLAY</div><ol class="how">'
-      +'<li>There’s <b>one secret number</b>. Five clues on different topics all share it.</li>'
-      +'<li><b>Type a guess</b> to throw a dart.</li>'
-      +'<li>Missed? It says <b class="hi">TOO HIGH</b> or <b class="lo">TOO LOW</b>, and an <b>easier clue</b> appears.</li>'
-      +'<li>Hit the <b>exact number</b> for a bullseye, in as few darts as you can.</li></ol>'
-      +'<p class="ex">e.g. if it were 7: “Wonders of the ancient world” (hard) … “Days in a week” (easy)</p>';
+      +'<li>Guess the <b>secret number</b>.</li>'
+      +'<li>Every guess <b>throws a dart</b>.</li>'
+      +'<li>We tell you if you’re <b class="hi">TOO HIGH</b> or <b class="lo">TOO LOW</b>.</li>'
+      +'<li>Miss? You get an <b>easier clue</b>.</li>'
+      +'<li>Get it exactly right = <b>BULLSEYE!</b> You have 5 darts.</li></ol>';
     h+='<button class="btn" id="begin">▶ press start</button>'+endlessBtn(false);
-    h+='<p class="ex" style="margin-top:12px">Your score is how many darts it took:</p><table>'+TITLES.map(function(n,i){return'<tr><td>'+(i+1)+'/5</td><td>'+(i?'':'🏆 ')+n+'</td></tr>'}).join("")+'<tr><td>missed</td><td>Buying the next round</td></tr></table>';
+    h+='<p class="ex" style="margin-top:12px">Fewer darts = cooler title:</p><table>'+TITLES.map(function(n,i){return'<tr><td>'+(i+1)+'/5</td><td>'+(i?'':'🏆 ')+n+'</td></tr>'}).join("")+'<tr><td>missed</td><td>Buying the next round</td></tr></table>';
     if(SAMPLE)h+='<p class="note" style="text-align:center">endless mode has Claude write a brand-new board every game, using your own Claude usage.</p>';
     h+='</div></div>';
   }else if(phase==="loading"){
