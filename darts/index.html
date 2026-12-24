@@ -542,7 +542,7 @@ function hud(){
 }
 function histRows(){return tries.map(function(t,i){return'<div class="try'+(t.ex?" win":"")+'"><span><b>DART '+(i+1)+': '+(t.slow?'—':fmt(t.g))+'</b><small>'+dirTxt(t)+'</small></span><span>'+emo(t)+" "+arrow(t)+'</span></div>'}).join("")}
 function pts(){return solved?PTS[tries.length-1]:0}
-function endlessBtn(primary){return SAMPLE?'<button class="btn'+(primary?"":" pink")+'" id="endless">'+(mode==="endless"&&phase==="done"?"▶ next board":"∞ endless mode")+'</button>':""}
+function endlessBtn(primary){return false?'<button class="btn'+(primary?"":" pink")+'" id="endless">'+(mode==="endless"&&phase==="done"?"▶ next board":"∞ endless mode")+'</button>':""}
 function render(){
   document.getElementById("sub").textContent=mode==="endless"?"endless mode. 5 clues, 1 number, 5 darts.":"daily board "+label()+". 5 clues, 1 number, 5 darts.";
   var h="",i,k=tries.length;
@@ -558,7 +558,7 @@ function render(){
       +'<li>You get <b>20 seconds</b> per dart.</li></ol>');
     h+='<button class="btn" id="begin">▶ press start</button>'+endlessBtn(false);
     
-    if(SAMPLE)h+='<p class="note" style="text-align:center">endless mode has Claude write a brand-new board every game, using your own Claude usage.</p>';
+    if(false)h+='<p class="note" style="text-align:center">endless mode has Claude write a brand-new board every game, using your own Claude usage.</p>';
     h+='</div></div>';
   }else if(phase==="loading"){
     h+=boardSvg(true)+'<div class="panel"><div class="call" style="font-size:.95rem">LOADING BOARD<span class="blink">_</span></div><p class="hint" style="text-align:center">Claude is writing five new clues and checking them. the first board can take up to a minute; the next one loads while you play.</p><button class="btn alt" id="cancel">cancel</button></div>';
