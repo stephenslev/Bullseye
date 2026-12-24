@@ -185,11 +185,11 @@ pre{white-space:pre-wrap;background:#0e0626;border:2px solid var(--line);padding
 </main>
 <script>
 var PUZ=[
-{a:380000000000,type:"case",tol:0,src:{t:"The Radicati Group, via Statista (2025 estimate of 376 billion, rounded)",u:"https://www.statista.com/statistics/456500/daily-number-of-e-mails-worldwide/"},unit:"emails a day",c:[["How many emails were sent and received worldwide every day in 2025?","The case"],["About 4.6 billion people use email.","4.6 billion users × about 82 emails each"],["In 2024 the world sent and received about 361.6 billion emails a day.","361.6 billion, rounded forward"],["That daily total grows by about 4% a year.","361.6 billion × 1.04 = 376 billion, rounded"],["In 2026 it’s forecast at about 392 billion, roughly 16 billion more than in 2025.","392 billion − 16 billion = 376 billion, rounded"]]}
+{a:43000,type:"case",tol:0,src:{t:"McDonald’s Corporation, Restaurants by Market 2024 (43,477 at year-end, rounded)",u:"https://corporate.mcdonalds.com/content/dam/sites/corp/nfl/pdf/Restaurants%20by%20Market%202024.pdf"},unit:"restaurants",c:[["How many McDonald’s restaurants were there worldwide at the end of 2024?","The case"],["McDonald’s serves more than 70 million customers a day.","70 million ÷ about 1,600 customers per restaurant"],["The US has 13,557 of them, a bit under a third of the total.","13,557 × just over 3"],["The next two biggest markets are mainland China with 6,820 and Japan with 2,989.","US + China + Japan is already about 23,400"],["At the end of 2023 there were 41,822, and McDonald’s added 1,655 more in 2024.","41,822 + 1,655 = 43,477, rounded"]]}
 ];
 var PTS=[100,80,60,40,20];
 var ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
-var BASE=Date.UTC(2026,11,23),now=new Date();
+var BASE=Date.UTC(2026,11,22),now=new Date();
 var DAY=Math.floor((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-BASE)/864e5);
 var shift=0,num,P,tries,txt,errMsg,phase,solved,fresh,mode="daily",en=0;
 var SAMPLE=null,ctl=null,nextP=null,genErr="",back="intro";
