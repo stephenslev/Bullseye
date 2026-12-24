@@ -173,7 +173,7 @@ pre{white-space:pre-wrap;background:#0e0626;border:2px solid var(--line);padding
 </main>
 <script>
 var PUZ=[
-{a:376000000000,type:"case",tol:0,src:{t:"The Radicati Group, via Statista (2025 estimate)",u:"https://www.statista.com/statistics/456500/daily-number-of-e-mails-worldwide/"},unit:"emails a day",c:[["How many emails were sent and received worldwide every day in 2025?","The case"],["About 4.6 billion people use email.","4.6 billion users × about 82 emails each"],["In 2024 the world sent and received about 361.6 billion emails a day.","Start from 2024’s 361.6 billion"],["That daily total grows by about 4% a year.","361.6 billion × 1.04"],["In 2026 it’s forecast at about 392 billion, roughly 16 billion more than in 2025.","392 billion − 16 billion"]]}
+{a:380000000000,type:"case",tol:0,src:{t:"The Radicati Group, via Statista (2025 estimate of 376 billion, rounded)",u:"https://www.statista.com/statistics/456500/daily-number-of-e-mails-worldwide/"},unit:"emails a day",c:[["How many emails were sent and received worldwide every day in 2025?","The case"],["About 4.6 billion people use email.","4.6 billion users × about 82 emails each"],["In 2024 the world sent and received about 361.6 billion emails a day.","361.6 billion, rounded forward"],["That daily total grows by about 4% a year.","361.6 billion × 1.04 = 376 billion, rounded"],["In 2026 it’s forecast at about 392 billion, roughly 16 billion more than in 2025.","392 billion − 16 billion = 376 billion, rounded"]]}
 ];
 var PTS=[100,80,60,40,20];
 var ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -233,7 +233,7 @@ function label(){return mode==="endless"?"endless #"+en:"#"+(num+1)}
 function fmt(n){if(n>=1e9)return(+(n/1e9).toFixed(2))+" billion";if(n>=1e6)return(+(n/1e6).toFixed(2))+" million";return n.toLocaleString("en-US")}
 function sfmt(n){if(n>=1e12)return(+(n/1e12).toFixed(2))+"T";if(n>=1e9)return(+(n/1e9).toFixed(2))+"B";if(n>=1e6)return(+(n/1e6).toFixed(2))+"M";if(n>=1e3)return(+(n/1e3).toFixed(1))+"K";return String(n)}
 function notepad(k){
-  var h='<div class="pad" aria-label="Your notes"><div class="padtop">INTERVIEW NOTES · EXACT ANSWER ONLY</div><div class="padq">'+esc(P.c[0][0])+'</div>';
+  var h='<div class="pad" aria-label="Your notes"><div class="padtop">INTERVIEW NOTES · EXACT, ROUNDED TO 2 DIGITS</div><div class="padq">'+esc(P.c[0][0])+'</div>';
   if(!k)h+='<div class="padl dim">New data gets jotted down here after each answer.</div>';
   for(var i=1;i<=k;i++)h+='<div class="padl'+(i===k?' new':'')+'">'+(i===k?'<span class="tag">NEW</span> ':'• ')+esc(P.c[i][0])+'</div>';
   if(k)h+='<div class="padsub">My answers:</div><div class="padl">'+tries.map(function(t){return t.slow?'⏱ too slow':sfmt(t.g)+' <span class="'+(t.g>P.a?'ph':'pl')+'">'+(t.g>P.a?'too high':'too low')+'</span>'}).join(' · ')+'</div>';
@@ -636,7 +636,7 @@ function render(){
   var h="",i,k=tries.length;
   if(phase==="intro"){
     h+=boardSvg()+'<div class="intro" role="dialog" aria-modal="true" aria-labelledby="ititle"><div class="panel"><div class="call" id="ititle">HOW TO PLAY</div><ol class="how">'
-      +(isCase()?'<li>It’s a <b>case interview</b>. Give the <b>exact</b> number.</li>'
+      +(isCase()?'<li>It’s a <b>case interview</b>. Give the <b>exact</b> number, rounded to <b>2 digits</b> (like 4.6B or 120M).</li>'
       +'<li>Wrong? The interviewer gives you <b>more data</b>.</li>'
       +'<li>Way off? Things get <b>heated</b>.</li>'
       +'<li><b>5 answers</b>, <b>45 seconds</b> each.</li></ol>'
