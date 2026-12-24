@@ -45,7 +45,11 @@ body{position:relative;overflow-x:hidden;overflow-x:clip;overflow-anchor:none}
 .hit{font:400 7px "Press Start 2P",monospace;text-anchor:middle;fill:#fff;stroke:#1a0b3a;stroke-width:2.4;paint-order:stroke;animation:rise 2.6s ease-out 1.95s both}
 .hit text{text-anchor:middle;stroke:#1a0b3a;stroke-width:2.4;paint-order:stroke;font-family:"Press Start 2P",monospace}
 .last{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 8px;font:400 .62rem/1.5 "Press Start 2P",monospace;margin:0 0 8px;padding:8px 10px;border:2px solid var(--line);background:#0e0626}
-.last .hi{color:#ff5d8f}.last .lo{color:#5ff2f5}
+.last .hi{color:#ff5d8f}.last .lo{color:#5ff2f5}.last .sl{color:#ffd319}
+.timer{position:relative;height:16px;margin:0 0 8px;background:#0e0626;border:2px solid var(--line);overflow:hidden}
+.timer i{position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--green);transition:width .1s linear}
+.timer.low i{background:var(--red)}
+.timer span{position:absolute;right:6px;top:0;font:400 .5rem/12px "Press Start 2P",monospace;color:#fff;text-shadow:0 1px 0 #000}
 @keyframes rise{0%{opacity:0;transform:translateY(4px)}15%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-12px)}}
 .burst{animation:burst .9s ease-out 1.9s both}
 @keyframes burst{0%{transform:scale(.15);opacity:0}8%{transform:scale(.25);opacity:1}100%{transform:scale(1.7);opacity:0}}
@@ -139,7 +143,7 @@ pre{white-space:pre-wrap;background:#0e0626;border:2px solid var(--line);padding
 </main>
 <script>
 var PUZ=[
-{a:42,c:[["Slots in the upright grid of a classic Connect Four game.","Connect Four (6 rows × 7 columns)"],["How old Elvis Presley was when he died.","Elvis’s age"],["Whole kilometres in a marathon.","A marathon is 42.195 km"],["Jackie Robinson’s jersey number, now retired by every team in baseball.","Jackie Robinson’s number"],["The computer Deep Thought’s answer to life, the universe and everything, in The Hitchhiker’s Guide to the Galaxy.","The Hitchhiker’s Guide answer"]]}
+{a:87,c:[["The year (last two digits) of the infamous “Bite” in Five Nights at Freddy’s lore.","The Bite of ’87"],["Keys on a “tenkeyless” gaming keyboard, the kind with no number pad.","Tenkeyless keyboards"],["Sidney Crosby’s jersey number with the Pittsburgh Penguins.","Sid the Kid’s number"],["Years in “four score and seven years,” from the start of the Gettysburg Address.","Four score and seven"],["Travis Kelce’s jersey number with the Kansas City Chiefs.","Kelce’s number"]]}
 ];
 var PTS=[100,80,60,40,20];
 var ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -176,7 +180,25 @@ function showEnd(){
   document.addEventListener("keydown",endKey);
   var sb=document.getElementById("endshare");if(sb)sb.focus({preventScroll:true});
 }
-function start(){closeEnd();clearTimeout(endT);mode="daily";num=DAY+shift;var n=PUZ.length;P=PUZ[((num%n)+n)%n];tries=[];txt="";errMsg="";phase=shift?"play":"intro";solved=false;fresh=false;SCENE.reset();render()}
+var TIMER={id:null,k:-1,deadline:0,last:99};
+function stopTimer(){clearInterval(TIMER.id);TIMER.id=null}
+function armTimer(delay){stopTimer();TIMER.k=tries.length;TIMER.deadline=performance.now()+delay+20000;TIMER.last=99;TIMER.id=setInterval(tickTimer,100);tickTimer()}
+function tickTimer(){
+  if(phase!=="play"){stopTimer();return}
+  var rem=Math.max(0,Math.min(20,(TIMER.deadline-performance.now())/1000)),b=document.getElementById("tbar"),n=document.getElementById("tnum"),w=document.getElementById("timer"),sec=Math.ceil(rem);
+  if(b)b.style.width=(rem/20*100).toFixed(1)+"%";if(n)n.textContent=sec+"s";if(w)w.classList.toggle("low",rem<=5);
+  if(sec<=5&&sec>0&&sec<TIMER.last)SFX.tick();TIMER.last=sec;
+  if(rem<=0){stopTimer();SFX.buzz();var el=document.getElementById("g"),v=el?parse(el.value):NaN;if(v>0)go();else slowThrow()}
+}
+function slowThrow(){
+  var k=tries.length,U=2.925,far=k%3===0?{pos:[(107-64)*U,(29-50)*U],ids:[2,1],lamp:1}:(k%2?{pos:[(94-64)*U,(117-50)*U],ids:[1,2]}:{pos:[(21-64)*U,(125-50)*U],ids:[3,4]});
+  tries.push({g:null,slow:1,d:1.1,a:0,ex:false,pos:far.pos});txt="";errMsg="";fresh=true;
+  var RMm=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches,lost=tries.length>=5,fd=RMm?0:FLY,rd=RMm?0:camHold(false)+Math.round(CAM_OUT*.75);
+  SFX.throwDart(fd,false,false);SCENE.upset(far.ids,fd,far.lamp);SFX.oops(fd,far.lamp);SFX.react(0,false,lost,rd);SCENE.react(0,false,lost,rd);
+  if(lost){phase="done";clearTimeout(endT);endT=setTimeout(showEnd,RMm?600:camHold(false)+CAM_OUT+1300)}
+  render();if(phase==="done")logPlay();
+}
+function start(){closeEnd();stopTimer();TIMER.k=-1;clearTimeout(endT);mode="daily";num=DAY+shift;var n=PUZ.length;P=PUZ[((num%n)+n)%n];tries=[];txt="";errMsg="";phase=shift?"play":"intro";solved=false;fresh=false;SCENE.reset();render()}
 function label(){return mode==="endless"?"endless #"+en:"#"+(num+1)}
 function fmt(n){return n.toLocaleString("en-US")}
 function parse(s){var m=String(s).toLowerCase().replace(/[,\s]/g,"").match(/^(\d*\.?\d+)(k|m|b|thousand|million|billion)?$/);if(!m)return NaN;return parseFloat(m[1])*({k:1e3,thousand:1e3,m:1e6,million:1e6,b:1e9,billion:1e9}[m[2]]||1)}
@@ -308,6 +330,8 @@ var SFX=(function(){
       if(lamp){tone("triangle",640,t,.6,.18);tone("sine",1510,t,.45,.08);tone("sine",2290,t,.3,.04)}
       burst(t+.08,.35,.28,"lowpass",1300);burst(t+.12,.18,.12,"bandpass",3000,2);tone("sine",2700,t+.1,.2,.05);
       voice(t+.2,"grr",.09);voice(t+.3,"grr",.07)},
+    tick:function(){if(!init())return;tone("square",1250,now(),.04,.05)},
+    buzz:function(){if(!init())return;tone("sawtooth",150,now(),.45,.14,110);tone("square",75,now(),.45,.06)},
     muted:function(){return muted},
     toggle:function(){muted=!muted;lsSet("bullseye_mute",muted);if(init())master.gain.setTargetAtTime(muted?0:.8,now(),.05);if(!muted)ambient();return muted}
   };
@@ -481,9 +505,9 @@ function board(){
   BOARD=s;return s;
 }
 function zone(t){var d=t.d;if(d>1)return"miss";if(d<.094)return"outer bull";var s=ORDER[Math.round(t.a/18)%20];return(d<.582?"single ":d<.629?"treble ":d<.953?"single ":"double ")+s}
-function emo(t){return t.ex?"🎯":t.d>1?"🟥":t.d>.75?"🟧":t.d>.4?"🟨":"🟩"}
-function arrow(t){return t.ex?"":(t.g>P.a?"⬇️":"⬆️")}
-function phrase(t){var hi=t.g>P.a,r=Math.abs(t.g-P.a)/(P.s||P.a),dir=hi?"TOO HIGH":"TOO LOW";
+function emo(t){if(t.slow)return"⏱️";return t.ex?"🎯":t.d>1?"🟥":t.d>.75?"🟧":t.d>.4?"🟨":"🟩"}
+function arrow(t){if(t.slow)return"";return t.ex?"":(t.g>P.a?"⬇️":"⬆️")}
+function phrase(t){if(t.slow)return{big:"TOO SLOW!",line:"TOO SLOW!",fs:11};var hi=t.g>P.a,r=Math.abs(t.g-P.a)/(P.s||P.a),dir=hi?"TOO HIGH":"TOO LOW";
   if(t.ex)return{big:"BULLSEYE!",line:"BULLSEYE!",fs:13};
   if(r>.5)return{big:"WAYYYY "+dir,line:"WAYYYY "+dir,fs:8.5};
   if(r>.2)return{big:dir,line:dir,fs:11};
@@ -500,7 +524,7 @@ function boardSvg(wait){
     if(f&&t.ex){s+='<g class="burst">';for(var j=0;j<16;j++){var u=pt(14,j*22.5),v=pt(j%2?34:46,j*22.5);s+='<path d="M'+u+'L'+v+'" stroke="'+(j%2?"#ff3cac":"#ffd319")+'" stroke-width="3" stroke-linecap="square"/>'}s+='</g>'}
     s+='<g transform="translate('+p[0]+' '+p[1]+')"><g class="'+(f?'late':'')+'" opacity=".5"><g transform="translate(3 4.2) rotate('+rot+') scale(1.3)" filter="url(#dsh)"><use href="#dartsh"/></g></g><circle class="'+(f?'late':'')+'" r="1.2" fill="#0b0420" opacity=".85"/><g'+(f?' id="flyer"':'')+'><use href="#dart" transform="rotate('+rot+') scale(1.3)"/></g>';
     if(f){if(t.ex)s+='<text class="hit" x="0" y="20" fill="#ffd319" style="font-size:13px">BULLSEYE!</text>';
-      else{var hi=t.g>P.a,ph=phrase(t),lx=Math.max(-60,Math.min(60,-p[0]*.6)),ly=p[1]>40?-26:22;s+='<g class="hit"><text x="'+lx+'" y="'+ly+'" fill="'+(hi?'#ff5d8f':'#5ff2f5')+'" style="font-size:'+ph.fs+'px">'+ph.big+'</text>'+(ph.small?'<text x="'+lx+'" y="'+(ly+11)+'" fill="'+(hi?'#ff5d8f':'#5ff2f5')+'" style="font-size:7px">'+ph.small+'</text>':'')+'</g>'}}
+      else{var hi=t.g>P.a,ph=phrase(t),lx=Math.max(-60,Math.min(60,-p[0]*.6)),ly=p[1]>40?-26:22;s+='<g class="hit"><text x="'+lx+'" y="'+ly+'" fill="'+(t.slow?'#ffd319':hi?'#ff5d8f':'#5ff2f5')+'" style="font-size:'+ph.fs+'px">'+ph.big+'</text>'+(ph.small?'<text x="'+lx+'" y="'+(ly+11)+'" fill="'+(t.slow?'#ffd319':hi?'#ff5d8f':'#5ff2f5')+'" style="font-size:7px">'+ph.small+'</text>':'')+'</g>'}}
     s+='</g>';
   });
   s+='</svg>'+(fresh&&!wait&&tries.length&&tries[tries.length-1].ex?'<div class="flash"></div>':"")+'</div>';
@@ -510,7 +534,7 @@ function hud(){
   var k=tries.length,live=phase==="play";
   return'<div class="hud"><span>'+(mode==="endless"?"ENDLESS "+en:"BOARD "+label())+'</span><span class="w">'+(live?"DART "+(k+1)+" OF 5":(solved?"BULLSEYE IN "+k:"MISSED"))+'</span><span class="ammo" aria-label="'+(5-k)+' darts left">'+[0,1,2,3,4].map(function(j){return'<i class="'+(j<k?"used":"")+'"></i>'}).join("")+'</span></div>';
 }
-function histRows(){return tries.map(function(t,i){return'<div class="try'+(t.ex?" win":"")+'"><span><b>DART '+(i+1)+': '+fmt(t.g)+'</b><small>'+dirTxt(t)+'</small></span><span>'+emo(t)+" "+arrow(t)+'</span></div>'}).join("")}
+function histRows(){return tries.map(function(t,i){return'<div class="try'+(t.ex?" win":"")+'"><span><b>DART '+(i+1)+': '+(t.slow?'—':fmt(t.g))+'</b><small>'+dirTxt(t)+'</small></span><span>'+emo(t)+" "+arrow(t)+'</span></div>'}).join("")}
 function pts(){return solved?PTS[tries.length-1]:0}
 function endlessBtn(primary){return SAMPLE?'<button class="btn'+(primary?"":" pink")+'" id="endless">'+(mode==="endless"&&phase==="done"?"▶ next board":"∞ endless mode")+'</button>':""}
 function render(){
@@ -520,7 +544,8 @@ function render(){
     h+=boardSvg()+'<div class="intro" role="dialog" aria-modal="true" aria-labelledby="ititle"><div class="panel"><div class="call" id="ititle">HOW TO PLAY</div><ol class="how">'
       +'<li>Guess the <b>secret number</b>.</li>'
       +'<li>Miss? You get an <b>easier clue</b>.</li>'
-      +'<li>Hit it in <b>5 darts</b> or less.</li></ol>';
+      +'<li>Hit it in <b>5 darts</b> or less.</li>'
+      +'<li>You get <b>20 seconds</b> per dart.</li></ol>';
     h+='<button class="btn" id="begin">▶ press start</button>'+endlessBtn(false);
     
     if(SAMPLE)h+='<p class="note" style="text-align:center">endless mode has Claude write a brand-new board every game, using your own Claude usage.</p>';
@@ -531,7 +556,7 @@ function render(){
     h+=boardSvg()+'<div class="panel"><div class="call bad" style="font-size:1rem">NO BOARD</div><p class="hint" style="text-align:center">'+esc(genErr)+'</p>'+(SAMPLE?'<button class="btn" id="endless">↻ try again</button>':"")+'<button class="btn alt" id="home">daily board</button></div>';
   }else if(phase==="play"){
     var lt=k?tries[k-1]:null;
-    h+=hud()+boardSvg()+'<div class="panel play">'+(lt?'<div class="last" role="status"><span>DART '+k+': '+fmt(lt.g)+'</span><span class="'+(lt.g>P.a?'hi':'lo')+'">'+phrase(lt).line+(lt.g>P.a?' ▼':' ▲')+'</span></div>':'')+'<div class="lab">CLUE '+(k+1)+' / 5'+(k?' · AN EASIER CLUE':' · WHAT NUMBER DO THE CLUES SHARE?')+'</div><div class="clue cur"><b>'+(k+1)+'</b>'+esc(P.c[k][0])+'</div>';
+    h+=hud()+boardSvg()+'<div class="panel play"><div class="timer" id="timer"><i id="tbar"></i><span id="tnum" aria-live="off">20</span></div>'+(lt?'<div class="last" role="status"><span>DART '+k+': '+(lt.slow?'—':fmt(lt.g))+'</span><span class="'+(lt.slow?'sl':lt.g>P.a?'hi':'lo')+'">'+phrase(lt).line+(lt.slow?'':lt.g>P.a?' ▼':' ▲')+'</span></div>':'')+'<div class="lab">CLUE '+(k+1)+' / 5'+(k?' · AN EASIER CLUE':' · WHAT NUMBER DO THE CLUES SHARE?')+'</div><div class="clue cur"><b>'+(k+1)+'</b>'+esc(P.c[k][0])+'</div>';
     h+='<div class="row"><input id="g" inputmode="numeric" autocomplete="off" placeholder="> guess" value="'+esc(txt)+'" aria-label="Your guess for the shared number"><button class="btn" id="go">▶ THROW</button></div><div class="err" id="err">'+esc(errMsg)+'</div></div>';
     if(k){h+='<div class="panel"><div class="lab">EARLIER CLUES</div>';for(i=k-1;i>=0;i--)h+='<div class="clue"><b>'+(i+1)+'</b>'+esc(P.c[i][0])+'</div>';h+='<div class="lab" style="margin-top:14px">YOUR THROWS</div><div class="hist" style="margin-top:0">'+histRows()+'</div></div>'}
   }else{
@@ -540,7 +565,8 @@ function render(){
     h+='<div class="panel"><div class="lab">WHAT THE CLUES MEANT</div>'+P.c.map(function(c,j){return'<div class="clue"><b>'+(j+1)+'</b>'+esc(c[0])+'<br><em>'+esc(c[1])+':</em> '+fmt(P.a)+'</div>'}).join("")+(P.gen?'<p class="note">Claude wrote this board. if a clue looks wrong, say so in the feedback box below.</p>':"")+'</div>';
     h+='<pre id="share">'+esc(shareText())+'</pre>'+endlessBtn(true)+'<button class="btn" id="copy">↗ share your results</button>'+(SAMPLE?(mode==="endless"?'<button class="btn alt" id="home">daily board</button>':""):"");
   }
-  var wasFresh=fresh;document.getElementById("app").innerHTML=h;fresh=false;var stg=document.querySelector(".stage");if(stg)SCENE.mount(stg);
+  var wasFresh=fresh;document.getElementById("app").innerHTML=h;fresh=false;
+  if(phase==="play"){var RMt=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;if(TIMER.k!==k||!TIMER.id)armTimer(wasFresh&&!RMt?camHold(false)+CAM_OUT:0);else tickTimer()}else stopTimer();var stg=document.querySelector(".stage");if(stg)SCENE.mount(stg);
   var g=document.getElementById("g"),RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(wasFresh&&!RM){flyDart();camera();
     if(g)setTimeout(function(){if(document.getElementById("g")===g){g.scrollIntoView({block:"nearest",behavior:"smooth"});if(!TOUCH)g.focus({preventScroll:true})}},camHold(false)+CAM_OUT+2200)}
