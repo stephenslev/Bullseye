@@ -91,6 +91,7 @@ body.cam h1,body.cam .sub,body.cam .hud,body.cam .panel{opacity:0}
 .intro table{margin-top:14px;text-align:left}
 .intro td{padding:3px 0}
 .panel.play .clue.cur{margin-top:0}
+.clue.q{font-size:1.05rem;padding:5px 10px;margin-top:0;color:var(--muted);border-style:solid}
 .row{display:flex;gap:8px;align-items:stretch;margin-top:10px}
 .row input{margin-top:0;flex:1;min-width:0}
 .row .btn{width:auto;margin-top:0;flex:none;padding:12px 14px}
@@ -143,7 +144,7 @@ pre{white-space:pre-wrap;background:#0e0626;border:2px solid var(--line);padding
 </main>
 <script>
 var PUZ=[
-{a:87,c:[["The year (last two digits) of the infamous “Bite” in Five Nights at Freddy’s lore.","The Bite of ’87"],["Keys on a “tenkeyless” gaming keyboard, the kind with no number pad.","Tenkeyless keyboards"],["Sidney Crosby’s jersey number with the Pittsburgh Penguins.","Sid the Kid’s number"],["Years in “four score and seven years,” from the start of the Gettysburg Address.","Four score and seven"],["Travis Kelce’s jersey number with the Kansas City Chiefs.","Kelce’s number"]]}
+{a:1480000000,type:"case",tol:.1,src:{t:"National Chicken Council, 2026 Chicken Wing Report",u:"https://www.provisioneronline.com/articles/120092-americans-to-eat-148-billion-chicken-wings-for-super-bowl-lx"},unit:"wings",c:[["How many chicken wings did Americans eat during Super Bowl LX, in February 2026?","The case"],["Laid end to end, they’d circle Earth’s equator (about 40,000 km) more than 3 times. A wing is about 8 cm long.","3 × 40,000 km ÷ 8 cm"],["Hauling them took more than 3,400 fully loaded semi-trucks. Each truck carries roughly 44,000 lb, and a pound is about 10 wings.","3,400 × 44,000 × 10"],["The US produces about 17.5 billion chicken wings a year.","Annual US wing production"],["About 8.5% of the year’s wings get eaten during the Super Bowl.","17.5 billion × 8.5%"]]}
 ];
 var PTS=[100,80,60,40,20];
 var ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
@@ -158,7 +159,7 @@ function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(x){}}
 var SITE="https://stephenslev.github.io/Bullseye/",endT=null;
 var TITLES=["Bar Legend","Sharpshooter","Regular","Lucky Shot","Last Call"];
 function rank(){return solved?TITLES[tries.length-1]:"Buying the next round"}
-function shareText(){var k=tries.length;return solved?"🎯 I got today’s Bullseye in "+k+"/5 attempts, can you beat me?\n"+SITE:"🎯 Today’s Bullseye beat me. Can you hit it?\n"+SITE}
+function shareText(){var k=tries.length;if(isCase())return solved?"🎯 I sized today’s Bullseye case within "+offPct(tries[k-1].g)+"% in "+k+"/5 darts, can you beat me?\n"+SITE:"🎯 Today’s Bullseye case stumped me. Can you crack it?\n"+SITE;return solved?"🎯 I got today’s Bullseye in "+k+"/5 attempts, can you beat me?\n"+SITE:"🎯 Today’s Bullseye beat me. Can you hit it?\n"+SITE}
 function doShare(btn){
   SFX.blip();var txt=shareText(),done=function(m){btn.textContent=m};
   function copy(){try{navigator.clipboard.writeText(txt).then(function(){done("COPIED! PASTE IT ANYWHERE")},fallback)}catch(x){fallback()}}
@@ -170,7 +171,7 @@ function endKey(e){if(e.key==="Escape")closeEnd()}
 function showEnd(){
   closeEnd();var k=tries.length,o=document.createElement("div");o.id="endpop";o.className="intro endpop";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-labelledby","endttl");
   o.innerHTML='<div class="panel"><div class="call rank'+(solved?'':' bad')+'" id="endttl">'+(solved&&k===1?'🏆<br>':'')+rank().toUpperCase()+'</div>'
-    +(solved?'<p class="endline">Bullseye in <b>'+k+'</b>!</p>':'<p class="endline">Out of darts. The number was <b>'+fmt(P.a)+'</b></p>')
+    +(solved?'<p class="endline">Bullseye in <b>'+k+'</b>!</p>'+(isCase()?'<p class="endline" style="font-size:1.2rem">Your '+fmt(tries[k-1].g)+' was off by just '+offPct(tries[k-1].g)+'%. The answer: '+fmt(P.a)+' '+P.unit+'.</p>':''):'<p class="endline">Out of darts. The '+(isCase()?'answer':'number')+' was <b>'+fmt(P.a)+'</b>'+(isCase()?' '+P.unit:'')+'</p>')
     +'<div class="endrow" aria-label="Your throws">'+tries.map(function(t){return'<span>'+emo(t)+'</span>'}).join("")+'</div>'
     +'<p class="ekey">🟩 close · 🟨 warm · 🟧 cold · 🟥 way off</p>'
     +'<textarea id="endtxt" hidden readonly rows="4" aria-label="Your result to copy"></textarea>'
@@ -182,11 +183,11 @@ function showEnd(){
 }
 var TIMER={id:null,k:-1,deadline:0,last:99};
 function stopTimer(){clearInterval(TIMER.id);TIMER.id=null}
-function armTimer(delay){stopTimer();TIMER.k=tries.length;TIMER.deadline=performance.now()+delay+20000;TIMER.last=99;TIMER.id=setInterval(tickTimer,100);tickTimer()}
+function armTimer(delay){stopTimer();TIMER.k=tries.length;TIMER.deadline=performance.now()+delay+TL()*1000;TIMER.last=99;TIMER.id=setInterval(tickTimer,100);tickTimer()}
 function tickTimer(){
   if(phase!=="play"){stopTimer();return}
-  var rem=Math.max(0,Math.min(20,(TIMER.deadline-performance.now())/1000)),b=document.getElementById("tbar"),n=document.getElementById("tnum"),w=document.getElementById("timer"),sec=Math.ceil(rem);
-  if(b)b.style.width=(rem/20*100).toFixed(1)+"%";if(n)n.textContent=sec+"s";if(w)w.classList.toggle("low",rem<=5);
+  var rem=Math.max(0,Math.min(TL(),(TIMER.deadline-performance.now())/1000)),b=document.getElementById("tbar"),n=document.getElementById("tnum"),w=document.getElementById("timer"),sec=Math.ceil(rem);
+  if(b)b.style.width=(rem/TL()*100).toFixed(1)+"%";if(n)n.textContent=sec+"s";if(w)w.classList.toggle("low",rem<=5);
   if(sec<=5&&sec>0&&sec<TIMER.last)SFX.tick();TIMER.last=sec;
   if(rem<=0){stopTimer();SFX.buzz();var el=document.getElementById("g"),v=el?parse(el.value):NaN;if(v>0)go();else slowThrow()}
 }
@@ -200,7 +201,10 @@ function slowThrow(){
 }
 function start(){closeEnd();stopTimer();TIMER.k=-1;clearTimeout(endT);mode="daily";num=DAY+shift;var n=PUZ.length;P=PUZ[((num%n)+n)%n];tries=[];txt="";errMsg="";phase=shift?"play":"intro";solved=false;fresh=false;SCENE.reset();render()}
 function label(){return mode==="endless"?"endless #"+en:"#"+(num+1)}
-function fmt(n){return n.toLocaleString("en-US")}
+function fmt(n){if(n>=1e9)return(+(n/1e9).toFixed(2))+" billion";if(n>=1e6)return(+(n/1e6).toFixed(2))+" million";return n.toLocaleString("en-US")}
+function isCase(){return P&&P.type==="case"}
+function TL(){return isCase()?45:20}
+function offPct(g){return Math.round(Math.abs(g-P.a)/P.a*100)}
 function parse(s){var m=String(s).toLowerCase().replace(/[,\s]/g,"").match(/^(\d*\.?\d+)(k|m|b|thousand|million|billion)?$/);if(!m)return NaN;return parseFloat(m[1])*({k:1e3,thousand:1e3,m:1e6,million:1e6,b:1e9,billion:1e9}[m[2]]||1)}
 function pt(r,a){var t=a*Math.PI/180;return[+(r*Math.sin(t)).toFixed(2),+(-r*Math.cos(t)).toFixed(2)]}
 function sect(r1,r2,a1,a2,f){var p1=pt(r2,a1),p2=pt(r2,a2),p3=pt(r1,a2),p4=pt(r1,a1);return'<path d="M'+p1+'A'+r2+' '+r2+' 0 0 1 '+p2+'L'+p3+'A'+r1+' '+r1+' 0 0 0 '+p4+'Z" fill="'+f+'"/>'}
@@ -509,6 +513,7 @@ function emo(t){if(t.slow)return"⏱️";return t.ex?"🎯":t.d>1?"🟥":t.d>.75
 function arrow(t){if(t.slow)return"";return t.ex?"":(t.g>P.a?"⬇️":"⬆️")}
 function phrase(t){if(t.slow)return{big:"TOO SLOW!",line:"TOO SLOW!",fs:11};var hi=t.g>P.a,r=Math.abs(t.g-P.a)/(P.s||P.a),dir=hi?"TOO HIGH":"TOO LOW";
   if(t.ex)return{big:"BULLSEYE!",line:"BULLSEYE!",fs:13};
+  if(isCase()){if(r>.5)return{big:"WAYYYY "+dir,line:"WAYYYY "+dir,fs:8.5};if(r>.25)return{big:dir,line:dir+" (OFF "+Math.round(r*100)+"%)",fs:11};return{big:"GETTING CLOSE,",small:"BUT STILL "+dir,line:"CLOSE, BUT STILL "+dir+" (OFF "+Math.round(r*100)+"%)",fs:9}}
   if(r>.5)return{big:"WAYYYY "+dir,line:"WAYYYY "+dir,fs:8.5};
   if(r>.2)return{big:dir,line:dir,fs:11};
   if(r>.05)return{big:"GETTING CLOSE,",small:"BUT STILL "+dir,line:"CLOSE, BUT STILL "+dir,fs:9};
@@ -532,7 +537,7 @@ function boardSvg(wait){
 }
 function hud(){
   var k=tries.length,live=phase==="play";
-  return'<div class="hud"><span>'+(mode==="endless"?"ENDLESS "+en:"BOARD "+label())+'</span><span class="w">'+(live?"DART "+(k+1)+" OF 5":(solved?"BULLSEYE IN "+k:"MISSED"))+'</span><span class="ammo" aria-label="'+(5-k)+' darts left">'+[0,1,2,3,4].map(function(j){return'<i class="'+(j<k?"used":"")+'"></i>'}).join("")+'</span></div>';
+  return'<div class="hud"><span>'+(mode==="endless"?"ENDLESS "+en:(isCase()?"CASE ":"BOARD ")+label())+'</span><span class="w">'+(live?"DART "+(k+1)+" OF 5":(solved?"BULLSEYE IN "+k:"MISSED"))+'</span><span class="ammo" aria-label="'+(5-k)+' darts left">'+[0,1,2,3,4].map(function(j){return'<i class="'+(j<k?"used":"")+'"></i>'}).join("")+'</span></div>';
 }
 function histRows(){return tries.map(function(t,i){return'<div class="try'+(t.ex?" win":"")+'"><span><b>DART '+(i+1)+': '+(t.slow?'—':fmt(t.g))+'</b><small>'+dirTxt(t)+'</small></span><span>'+emo(t)+" "+arrow(t)+'</span></div>'}).join("")}
 function pts(){return solved?PTS[tries.length-1]:0}
@@ -542,10 +547,14 @@ function render(){
   var h="",i,k=tries.length;
   if(phase==="intro"){
     h+=boardSvg()+'<div class="intro" role="dialog" aria-modal="true" aria-labelledby="ititle"><div class="panel"><div class="call" id="ititle">HOW TO PLAY</div><ol class="how">'
-      +'<li>Guess the <b>secret number</b>.</li>'
+      +(isCase()?'<li>It’s <b>CASE DAY</b>: estimate the answer.</li>'
+      +'<li>Miss? You get <b>new data</b> to work with.</li>'
+      +'<li>Within <b>10%</b> = bullseye. You get <b>5 darts</b>.</li>'
+      +'<li>You get <b>45 seconds</b> per dart.</li></ol>'
+      :'<li>Guess the <b>secret number</b>.</li>'
       +'<li>Miss? You get an <b>easier clue</b>.</li>'
       +'<li>Hit it in <b>5 darts</b> or less.</li>'
-      +'<li>You get <b>20 seconds</b> per dart.</li></ol>';
+      +'<li>You get <b>20 seconds</b> per dart.</li></ol>');
     h+='<button class="btn" id="begin">▶ press start</button>'+endlessBtn(false);
     
     if(SAMPLE)h+='<p class="note" style="text-align:center">endless mode has Claude write a brand-new board every game, using your own Claude usage.</p>';
@@ -556,27 +565,29 @@ function render(){
     h+=boardSvg()+'<div class="panel"><div class="call bad" style="font-size:1rem">NO BOARD</div><p class="hint" style="text-align:center">'+esc(genErr)+'</p>'+(SAMPLE?'<button class="btn" id="endless">↻ try again</button>':"")+'<button class="btn alt" id="home">daily board</button></div>';
   }else if(phase==="play"){
     var lt=k?tries[k-1]:null;
-    h+=hud()+boardSvg()+'<div class="panel play"><div class="timer" id="timer"><i id="tbar"></i><span id="tnum" aria-live="off">20</span></div>'+(lt?'<div class="last" role="status"><span>DART '+k+': '+(lt.slow?'—':fmt(lt.g))+'</span><span class="'+(lt.slow?'sl':lt.g>P.a?'hi':'lo')+'">'+phrase(lt).line+(lt.slow?'':lt.g>P.a?' ▼':' ▲')+'</span></div>':'')+'<div class="lab">CLUE '+(k+1)+' / 5'+(k?' · AN EASIER CLUE':' · WHAT NUMBER DO THE CLUES SHARE?')+'</div><div class="clue cur"><b>'+(k+1)+'</b>'+esc(P.c[k][0])+'</div>';
-    h+='<div class="row"><input id="g" inputmode="numeric" autocomplete="off" placeholder="> guess" value="'+esc(txt)+'" aria-label="Your guess for the shared number"><button class="btn" id="go">▶ THROW</button></div><div class="err" id="err">'+esc(errMsg)+'</div></div>';
-    if(k){h+='<div class="panel"><div class="lab">EARLIER CLUES</div>';for(i=k-1;i>=0;i--)h+='<div class="clue"><b>'+(i+1)+'</b>'+esc(P.c[i][0])+'</div>';h+='<div class="lab" style="margin-top:14px">YOUR THROWS</div><div class="hist" style="margin-top:0">'+histRows()+'</div></div>'}
+    h+=hud()+boardSvg()+'<div class="panel play"><div class="timer" id="timer"><i id="tbar"></i><span id="tnum" aria-live="off">'+TL()+'s</span></div>'+(lt?'<div class="last" role="status"><span>DART '+k+': '+(lt.slow?'—':fmt(lt.g))+'</span><span class="'+(lt.slow?'sl':lt.g>P.a?'hi':'lo')+'">'+phrase(lt).line+(lt.slow?'':lt.g>P.a?' ▼':' ▲')+'</span></div>':'')+(isCase()?'<div class="lab">THE CASE · WITHIN 10% = BULLSEYE</div><div class="clue'+(k?' q':' cur')+'">'+esc(P.c[0][0])+'</div>'+(k?'<div class="lab" style="margin-top:8px">NEW DATA '+k+' / 4</div><div class="clue cur"><b>+</b>'+esc(P.c[k][0])+'</div>':'')
+      :'<div class="lab">CLUE '+(k+1)+' / 5'+(k?' · AN EASIER CLUE':' · WHAT NUMBER DO THE CLUES SHARE?')+'</div><div class="clue cur"><b>'+(k+1)+'</b>'+esc(P.c[k][0])+'</div>');
+    h+='<div class="row"><input id="g" inputmode="numeric" autocomplete="off" placeholder="'+(isCase()?'> estimate (e.g. 2.5b)':'> guess')+'" value="'+esc(txt)+'" aria-label="'+(isCase()?'Your estimate':'Your guess for the shared number')+'"><button class="btn" id="go">▶ THROW</button></div><div class="err" id="err">'+esc(errMsg)+'</div></div>';
+    if(k&&(!isCase()||k>1)){h+='<div class="panel"><div class="lab">'+(isCase()?'EARLIER DATA':'EARLIER CLUES')+'</div>';for(i=k-1;i>=(isCase()?1:0);i--)h+='<div class="clue"><b>'+(i+1)+'</b>'+esc(P.c[i][0])+'</div>';h+='<div class="lab" style="margin-top:14px">YOUR THROWS</div><div class="hist" style="margin-top:0">'+histRows()+'</div></div>'}
   }else{
     h+=hud()+boardSvg()+'<div class="panel'+(fresh?' later':'')+'">'+(solved?'<div class="call">'+rank().toUpperCase()+'</div><div class="mid" style="font-size:1.6rem;color:var(--ink)">bullseye in '+k+'!</div><div class="mid">the answer was '+fmt(P.a)+'</div>':'<div class="call bad">GAME OVER</div><div class="mid">out of darts. the answer was</div><div class="big" style="color:var(--yellow)">'+fmt(P.a)+'</div>')+'</div>';
     h+='<div class="panel"><div class="lab">YOUR THROWS</div><div class="hist" style="margin-top:0">'+histRows()+'</div></div>';
-    h+='<div class="panel"><div class="lab">WHAT THE CLUES MEANT</div>'+P.c.map(function(c,j){return'<div class="clue"><b>'+(j+1)+'</b>'+esc(c[0])+'<br><em>'+esc(c[1])+':</em> '+fmt(P.a)+'</div>'}).join("")+(P.gen?'<p class="note">Claude wrote this board. if a clue looks wrong, say so in the feedback box below.</p>':"")+'</div>';
+    if(isCase())h+='<div class="panel"><div class="lab">THE ANSWER</div><div class="big" style="color:var(--yellow);font-size:1.6rem">'+fmt(P.a)+' '+P.unit+'</div><p class="note">Source: <a href="'+P.src.u+'" style="color:var(--cyan)">'+esc(P.src.t)+'</a></p><div class="lab" style="margin-top:12px">HOW THE DATA GETS YOU THERE</div>'+P.c.slice(1).map(function(c,j){return'<div class="clue"><b>'+(j+1)+'</b>'+esc(c[0])+'<br><em>'+esc(c[1])+'</em> ≈ '+fmt(P.a)+'</div>'}).join("")+'</div>';
+    else h+='<div class="panel"><div class="lab">WHAT THE CLUES MEANT</div>'+P.c.map(function(c,j){return'<div class="clue"><b>'+(j+1)+'</b>'+esc(c[0])+'<br><em>'+esc(c[1])+':</em> '+fmt(P.a)+'</div>'}).join("")+(P.gen?'<p class="note">Claude wrote this board. if a clue looks wrong, say so in the feedback box below.</p>':"")+'</div>';
     h+='<pre id="share">'+esc(shareText())+'</pre>'+endlessBtn(true)+'<button class="btn" id="copy">↗ share your results</button>'+(SAMPLE?(mode==="endless"?'<button class="btn alt" id="home">daily board</button>':""):"");
   }
   var wasFresh=fresh;document.getElementById("app").innerHTML=h;fresh=false;
   if(phase==="play"){var RMt=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;if(TIMER.k!==k||!TIMER.id)armTimer(wasFresh&&!RMt?camHold(false)+CAM_OUT:0);else tickTimer()}else stopTimer();var stg=document.querySelector(".stage");if(stg)SCENE.mount(stg);
   var g=document.getElementById("g"),RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(wasFresh&&!RM){flyDart();camera();
-    if(g)setTimeout(function(){if(document.getElementById("g")===g){g.scrollIntoView({block:"nearest",behavior:"smooth"});if(!TOUCH)g.focus({preventScroll:true})}},camHold(false)+CAM_OUT+2200)}
+    if(g)setTimeout(function(){if(document.getElementById("g")===g){g.scrollIntoView({block:"nearest",behavior:"smooth"});if(!TOUCH)g.focus({preventScroll:true})}},camHold(false)+CAM_OUT+1400)}
   else if(g&&!TOUCH)g.focus({preventScroll:true});
   if(phase==="intro"){window.scrollTo(0,0);var bb=document.getElementById("begin");if(bb)bb.focus({preventScroll:true})}
 }
 function go(){
   var el=document.getElementById("g");txt=el.value;var g=parse(txt);
   if(!(g>0)){errMsg="enter a positive number. you can use k, m or b, like 1.5m.";render();return}
-  var k=tries.length,ex=g===P.a,d,ang;
+  var k=tries.length,ex=isCase()?Math.abs(g-P.a)/P.a<=P.tol:g===P.a,d,ang;
   var far=null;if(ex){d=0;ang=0}
   else{var r=Math.abs(g-P.a)/(P.s||P.a);d=r>.5?1.04+Math.min(.1,(r-.5)*.15):.12+.88*Math.pow(r/.5,.6);
     var hh=Math.sin((P.a*7+(mode==="endless"?en*13:num+1))*12.9898+(k+1)*78.233)*43758.5453;hh-=Math.floor(hh);var hi=g>P.a;ang=hi?-66+132*hh:114+132*hh;
