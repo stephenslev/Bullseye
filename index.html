@@ -250,12 +250,13 @@ function label(){return mode==="endless"?"endless #"+en:"#"+(num+1)}
 function fmt(n){if(n>=1e9)return(+(n/1e9).toFixed(2))+" billion";if(n>=1e6)return(+(n/1e6).toFixed(2))+" million";return n.toLocaleString("en-US")}
 function sfmt(n){if(n>=1e12)return(+(n/1e12).toFixed(2))+"T";if(n>=1e9)return(+(n/1e9).toFixed(2))+"B";if(n>=1e6)return(+(n/1e6).toFixed(2))+"M";if(n>=1e3)return(+(n/1e3).toFixed(1))+"K";return String(n)}
 function notepad(k){
-  var h='<div class="pad" aria-label="Your notes"><div class="padtop">INTERVIEW NOTES · WITHIN 1% OR ROUNDED = HIRED</div><div class="padq">'+esc(P.c[0][0])+'</div>';
+  var h='<div class="pad" aria-label="Your notes"><div class="padtop">INTERVIEW NOTES · '+(P.a>=1000&&P.a<1e6?'WITHIN 2,000':'WITHIN 1%')+' = HIRED</div><div class="padq">'+esc(P.c[0][0])+'</div>';
   if(!k)h+='<div class="padl dim">New data gets jotted down here after each answer.</div>';
   if(k){h+='<ol class="padol">';for(var i=1;i<=k;i++)h+='<li class="'+(i===k?'new':'')+'"><span class="pn">'+i+'.</span><span class="pt2">'+esc(P.c[i][0])+(i===k?' <span class="tag">NEW</span>':'')+'</span></li>';h+='</ol>'}
   if(k)h+='<div class="padsub">My answers:</div><div class="padl">'+tries.map(function(t){return t.slow?'⏱ too slow':sfmt(t.g)+' <span class="'+(t.g>P.a?'ph':'pl')+'">'+(t.g>P.a?'too high':'too low')+'</span>'}).join(' · ')+'</div>';
   return h+'</div>';
 }
+function closeEnough(g){var d=Math.abs(g-P.a);if(P.a>=1000&&P.a<1e6)return d<=2000;return d/P.a<=P.tol||Math.abs(g-Number(P.a.toPrecision(2)))<1e-6*P.a}
 function needUnit(){return isCase()&&P.a>=1000}
 function hasUnit(t){return /(k|m|b|t|thousand|million|billion|trillion)\s*$/i.test(String(t).trim())}
 function isCase(){return P&&P.type==="case"}
@@ -662,7 +663,7 @@ function render(){
   var h="",i,k=tries.length;
   if(phase==="intro"){
     h+=boardSvg()+'<div class="intro" role="dialog" aria-modal="true" aria-labelledby="ititle"><div class="panel"><div class="call" id="ititle">HOW TO PLAY</div><ol class="how">'
-      +(isCase()?'<li>It’s a <b>case interview</b>. Get within <b>1%</b> of the answer (or round it to <b>2 digits</b>, like 2.1 billion) and you’re hired.</li>'
+      +(isCase()?'<li>It’s a <b>case interview</b>. Get close enough and you’re hired: within <b>2,000</b> if the answer is in the thousands, within <b>1%</b> for millions, billions and trillions (rounding to 2 digits, like 2.1 billion, also counts).</li>'
       +'<li>Wrong? The interviewer gives you <b>more data</b>.</li>'
       +'<li>Way off? Things get <b>heated</b>.</li>'
       +'<li>Type a number, then tap <b>thousand</b>, <b>million</b>, <b>billion</b> or <b>trillion</b>.</li><li><b>5 answers</b>, <b>2 minutes</b> each.</li></ol>'
@@ -706,7 +707,7 @@ function go(){
   var el=document.getElementById("g");txt=el.value;var g=parse(txt);
   if(!(g>0)){errMsg="enter a positive number. you can use k, m or b, like 1.5m.";render();return}
   if(needUnit()&&!hasUnit(txt)){errMsg="pick thousand, million, billion or trillion first. (this didn’t use up an answer.)";unitNag=true;render();return}
-  var k=tries.length,ex=isCase()?(Math.abs(g-P.a)/P.a<=P.tol||Math.abs(g-Number(P.a.toPrecision(2)))<1e-6*P.a):g===P.a,d,ang;
+  var k=tries.length,ex=isCase()?closeEnough(g):g===P.a,d,ang;
   var far=null;if(ex){d=0;ang=0}
   else{var r=Math.abs(g-P.a)/(P.s||P.a);d=r>.5?1.04+Math.min(.1,(r-.5)*.15):.12+.88*Math.pow(r/.5,.6);
     var hh=Math.sin((P.a*7+(mode==="endless"?en*13:num+1))*12.9898+(k+1)*78.233)*43758.5453;hh-=Math.floor(hh);var hi=g>P.a;ang=hi?-66+132*hh:114+132*hh;
