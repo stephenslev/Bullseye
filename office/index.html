@@ -12,7 +12,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2246%22 fill=%22%23ffffff%22/%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2232%22 fill=%22%23e8e8e0%22/%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2218%22 fill=%22%233dff8a%22/%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%228%22 fill=%22%23ff4d6d%22/%3E%3C/svg%3E">
 <meta name="claude:search" content="A pixel-art office estimation game in the style of a daily puzzle. Each day there is one consulting-style case, like how many emails are sent each day, and you toss crumpled paper balls at a trash can with your estimates. Within 10% is nothing but net, and each miss reveals new data. Coworkers in cubicles react as you get closer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Patrick+Hand&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0c1826;--panel:#13233a;--ink:#f4f1ff;--muted:#a99cd6;--cyan:#2de2e6;--pink:#ff3cac;--yellow:#ffd319;--green:#3dff8a;--red:#ff4d6d;--line:#2e4a6b;--dark:#0b1a2b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
 *{box-sizing:border-box}
@@ -91,6 +91,16 @@ body.cam h1,body.cam .sub,body.cam .hud,body.cam .panel{opacity:0}
 .intro table{margin-top:14px;text-align:left}
 .intro td{padding:3px 0}
 .panel.play .clue.cur{margin-top:0}
+.pad{position:relative;margin:2px 0 0;padding:4px 12px 8px 36px;background:#fff6a8 repeating-linear-gradient(to bottom,transparent 0 23px,#a9c9e6 23px 24px);background-position:0 4px;color:#25262b;font:1.3rem/24px "Patrick Hand","Comic Sans MS",cursive;border:2px solid #d8c35a;box-shadow:4px 5px 0 rgba(0,0,0,.35);transform:rotate(-.5deg)}
+.pad::before{content:"";position:absolute;left:26px;top:0;bottom:0;width:2px;background:#e97070}
+.pad::after{content:"";position:absolute;left:50%;top:-9px;width:46px;height:14px;margin-left:-23px;background:rgba(220,230,240,.75);transform:rotate(2deg)}
+.padtop{font:400 .48rem/24px "Press Start 2P",monospace;color:#8a7410}
+.padq{color:#1f3c88;font-size:1.4rem}
+.padl.dim{color:#8a8a7a}
+.padl.new{background:linear-gradient(transparent 50%,rgba(255,214,0,.75) 50%)}
+.tag{font:400 .42rem/1 "Press Start 2P",monospace;background:#e05252;color:#fff;padding:2px 4px;vertical-align:2px}
+.padsub{color:#8a7410}
+.ph{color:#c2185b}.pl{color:#1565c0}
 .clue.q{font-size:1.05rem;padding:5px 10px;margin-top:0;color:var(--muted);border-style:solid}
 .row{display:flex;gap:8px;align-items:stretch;margin-top:10px}
 .row input{margin-top:0;flex:1;min-width:0}
@@ -202,6 +212,14 @@ function slowThrow(){
 function start(){closeEnd();stopTimer();TIMER.k=-1;clearTimeout(endT);mode="daily";num=DAY+shift;var n=PUZ.length;P=PUZ[((num%n)+n)%n];tries=[];txt="";errMsg="";phase=shift?"play":"intro";solved=false;fresh=false;SCENE.reset();render()}
 function label(){return mode==="endless"?"endless #"+en:"#"+(num+1)}
 function fmt(n){if(n>=1e9)return(+(n/1e9).toFixed(2))+" billion";if(n>=1e6)return(+(n/1e6).toFixed(2))+" million";return n.toLocaleString("en-US")}
+function sfmt(n){if(n>=1e12)return(+(n/1e12).toFixed(2))+"T";if(n>=1e9)return(+(n/1e9).toFixed(2))+"B";if(n>=1e6)return(+(n/1e6).toFixed(2))+"M";if(n>=1e3)return(+(n/1e3).toFixed(1))+"K";return String(n)}
+function notepad(k){
+  var h='<div class="pad" aria-label="Your notes"><div class="padtop">MY NOTES · WITHIN 10% = SWISH</div><div class="padq">'+esc(P.c[0][0])+'</div>';
+  if(!k)h+='<div class="padl dim">New data gets jotted down here after each toss.</div>';
+  for(var i=1;i<=k;i++)h+='<div class="padl'+(i===k?' new':'')+'">'+(i===k?'<span class="tag">NEW</span> ':'• ')+esc(P.c[i][0])+'</div>';
+  if(k)h+='<div class="padsub">My tosses:</div><div class="padl">'+tries.map(function(t){return t.slow?'⏱ too slow':sfmt(t.g)+' <span class="'+(t.g>P.a?'ph':'pl')+'">'+(t.g>P.a?'too high':'too low')+'</span>'}).join(' · ')+'</div>';
+  return h+'</div>';
+}
 function isCase(){return P&&P.type==="case"}
 function TL(){return 45}
 function offPct(g){return Math.round(Math.abs(g-P.a)/P.a*100)}
@@ -567,10 +585,10 @@ function render(){
     h+=boardSvg()+'<div class="panel"><div class="call bad" style="font-size:1rem">NO BOARD</div><p class="hint" style="text-align:center">'+esc(genErr)+'</p>'+(SAMPLE?'<button class="btn" id="endless">↻ try again</button>':"")+'<button class="btn alt" id="home">daily board</button></div>';
   }else if(phase==="play"){
     var lt=k?tries[k-1]:null;
-    h+=hud()+boardSvg()+'<div class="panel play"><div class="timer" id="timer"><i id="tbar"></i><span id="tnum" aria-live="off">'+TL()+'s</span></div>'+(lt?'<div class="last" role="status"><span>TOSS '+k+': '+(lt.slow?'—':fmt(lt.g))+'</span><span class="'+(lt.slow?'sl':lt.g>P.a?'hi':'lo')+'">'+phrase(lt).line+(lt.slow?'':lt.g>P.a?' ▼':' ▲')+'</span></div>':'')+(isCase()?'<div class="lab">TODAY’S CASE · WITHIN 10% = SWISH</div><div class="clue'+(k?' q':' cur')+'">'+esc(P.c[0][0])+'</div>'+(k?'<div class="lab" style="margin-top:8px">NEW DATA '+k+' / 4</div><div class="clue cur"><b>+</b>'+esc(P.c[k][0])+'</div>':'')
+    h+=hud()+boardSvg()+'<div class="panel play"><div class="timer" id="timer"><i id="tbar"></i><span id="tnum" aria-live="off">'+TL()+'s</span></div>'+(lt?'<div class="last" role="status"><span>TOSS '+k+': '+(lt.slow?'—':fmt(lt.g))+'</span><span class="'+(lt.slow?'sl':lt.g>P.a?'hi':'lo')+'">'+phrase(lt).line+(lt.slow?'':lt.g>P.a?' ▼':' ▲')+'</span></div>':'')+(isCase()?notepad(k)
       :'<div class="lab">CLUE '+(k+1)+' / 5'+(k?' · AN EASIER CLUE':' · WHAT NUMBER DO THE CLUES SHARE?')+'</div><div class="clue cur"><b>'+(k+1)+'</b>'+esc(P.c[k][0])+'</div>');
     h+='<div class="row"><input id="g" inputmode="numeric" autocomplete="off" placeholder="'+(isCase()?'> estimate (e.g. 2.5b)':'> guess')+'" value="'+esc(txt)+'" aria-label="'+(isCase()?'Your estimate':'Your guess for the shared number')+'"><button class="btn" id="go">▶ TOSS</button></div><div class="err" id="err">'+esc(errMsg)+'</div></div>';
-    if(k&&(!isCase()||k>1)){h+='<div class="panel"><div class="lab">'+(isCase()?'EARLIER DATA':'EARLIER CLUES')+'</div>';for(i=k-1;i>=(isCase()?1:0);i--)h+='<div class="clue"><b>'+(i+1)+'</b>'+esc(P.c[i][0])+'</div>';h+='<div class="lab" style="margin-top:14px">YOUR THROWS</div><div class="hist" style="margin-top:0">'+histRows()+'</div></div>'}
+    if(k&&!isCase()){h+='<div class="panel"><div class="lab">'+(isCase()?'EARLIER DATA':'EARLIER CLUES')+'</div>';for(i=k-1;i>=(isCase()?1:0);i--)h+='<div class="clue"><b>'+(i+1)+'</b>'+esc(P.c[i][0])+'</div>';h+='<div class="lab" style="margin-top:14px">YOUR THROWS</div><div class="hist" style="margin-top:0">'+histRows()+'</div></div>'}
   }else{
     h+=hud()+boardSvg()+'<div class="panel'+(fresh?' later':'')+'">'+(solved?'<div class="call">'+rank().toUpperCase()+'</div><div class="mid" style="font-size:1.6rem;color:var(--ink)">nothing but net in '+k+'!</div><div class="mid">the answer was '+fmt(P.a)+'</div>':'<div class="call bad">GAME OVER</div><div class="mid">out of paper. the answer was</div><div class="big" style="color:var(--yellow)">'+fmt(P.a)+'</div>')+'</div>';
     h+='<div class="panel"><div class="lab">YOUR THROWS</div><div class="hist" style="margin-top:0">'+histRows()+'</div></div>';
