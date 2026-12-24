@@ -97,9 +97,21 @@ body.cam h1,body.cam .sub,body.cam .hud,body.cam .panel{opacity:0}
 .padtop{font:400 .48rem/24px "Press Start 2P",monospace;color:#8a7410}
 .padq{color:#1f3c88;font-size:1.4rem}
 .padl.dim{color:#8a8a7a}
-.padl.new{background:linear-gradient(transparent 50%,rgba(255,214,0,.75) 50%)}
+
 .tag{font:400 .42rem/1 "Press Start 2P",monospace;background:#e05252;color:#fff;padding:2px 4px;vertical-align:2px}
 .padsub{color:#8a7410}
+.pad{background-color:#fffbd6;color:#0f1d45;text-shadow:0 0 .4px #0f1d45}
+.padq{color:#0b2a8a;font-weight:700}
+.padol{list-style:none;margin:0;padding:0}
+.padol li{display:flex;gap:6px}
+.padol .pn{flex:none;min-width:1.2em;font-weight:700;color:#b3261e}
+.padol li.new{background:#b8f2c8;box-shadow:-6px 0 0 #b8f2c8,6px 0 0 #b8f2c8;margin:2px 0;border-radius:2px}
+.padol li.new .tag{vertical-align:3px}
+.padl.dim{color:#6f6a50}
+.padsub{color:#7a5d00;font-weight:700}
+.stage .pad.over{font-size:1.45rem;line-height:26px;background:#fffbd6 repeating-linear-gradient(to bottom,transparent 0 25px,#b9d3ea 25px 26px)}
+.stage .pad.over .padtop{line-height:26px;font-size:.5rem;color:#7a5d00}
+.ph{color:#b0103f}.pl{color:#0d47a1}
 .stage .pad.over{position:absolute;left:5%;right:5%;top:3%;max-height:84%;overflow-y:auto;z-index:6;margin:0;font-size:1.15rem;line-height:21px;background:#fff6a8 repeating-linear-gradient(to bottom,transparent 0 20px,#a9c9e6 20px 21px);transition:transform .4s cubic-bezier(.4,0,.2,1),opacity .4s;transform:rotate(-.5deg)}
 .stage .pad.over .padtop{line-height:21px}.stage .pad.over::after{display:none}
 .stage .pad.over.away{transform:translateY(115%) rotate(4deg);opacity:0;pointer-events:none}
@@ -235,7 +247,7 @@ function sfmt(n){if(n>=1e12)return(+(n/1e12).toFixed(2))+"T";if(n>=1e9)return(+(
 function notepad(k){
   var h='<div class="pad" aria-label="Your notes"><div class="padtop">INTERVIEW NOTES · EXACT, ROUNDED TO 2 DIGITS</div><div class="padq">'+esc(P.c[0][0])+'</div>';
   if(!k)h+='<div class="padl dim">New data gets jotted down here after each answer.</div>';
-  for(var i=1;i<=k;i++)h+='<div class="padl'+(i===k?' new':'')+'">'+(i===k?'<span class="tag">NEW</span> ':'• ')+esc(P.c[i][0])+'</div>';
+  if(k){h+='<ol class="padol">';for(var i=1;i<=k;i++)h+='<li class="'+(i===k?'new':'')+'"><span class="pn">'+i+'.</span><span class="pt2">'+esc(P.c[i][0])+(i===k?' <span class="tag">NEW</span>':'')+'</span></li>';h+='</ol>'}
   if(k)h+='<div class="padsub">My answers:</div><div class="padl">'+tries.map(function(t){return t.slow?'⏱ too slow':sfmt(t.g)+' <span class="'+(t.g>P.a?'ph':'pl')+'">'+(t.g>P.a?'too high':'too low')+'</span>'}).join(' · ')+'</div>';
   return h+'</div>';
 }
