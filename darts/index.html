@@ -411,6 +411,9 @@ var SCENE=(function(){
     F(c,ox+6,oy+72,8,2,"#7a3a18");F(c,ox+4,oy+74,12,2,"#7a3a18");F(c,ox+3,oy+76,14,28,"#5a2a14");F(c,ox+5,oy+78,10,9,"#1a0a22");F(c,ox+5,oy+90,10,11,"#2a1408");
     for(i=6;i<15;i+=2)F(c,ox+i,oy+91,1,9,"#140904");
     F(c,ox+54,oy+150,20,1,"#d8d8d8");
+    // menorah on top of the jukebox
+    F(c,ox+6,oy+71,8,1,"#c9a227");F(c,ox+7,oy+70,6,1,"#a8820b");F(c,ox+9,oy+66,2,4,"#c9a227");F(c,ox+2,oy+66,17,1,"#e0b83a");
+    for(var mk2=0;mk2<9;mk2++){var mx=ox+2+mk2*2,top=mk2===4?oy+60:oy+63;F(c,mx,top+(mk2===4?3:0),1,1,"#c9a227");F(c,mx,top,1,mk2===4?3:3,mk2%2?"#bfe0ff":"#f4f4f4");if(mk2===4){F(c,mx,oy+63,1,3,"#c9a227")}}
     // garland on the top shelf
     for(x=ox+106;x<W;x+=2){F(c,x,oy+56+((x>>1)%2),2,2,"#1f6b33");if(x%7===0)F(c,x,oy+58,1,1,["#ff2a3a","#ffd56b"][(x>>3)%2])}
     // trees on wide screens
@@ -480,6 +483,7 @@ var SCENE=(function(){
     PUD.forEach(function(d){var w=Math.min(d.w,Math.round(d.w*(t*1000-d.t0)/500));if(w>0){F(cx,d.x-(w>>1),d.y,w,1,"#c99a1e");F(cx,d.x-(w>>1)+1,d.y,Math.max(1,w>>2),1,"#f2d27a")}});
     cx.fillStyle="rgba(255,214,150,.07)";for(var x=ox+134;x<L.w-4;x+=34){cx.beginPath();cx.moveTo(x-5,oy+26);cx.lineTo(x+6,oy+26);cx.lineTo(x+24,oy+118);cx.lineTo(x-22,oy+118);cx.closePath();cx.fill()}
     DL.forEach(function(d){if(d.p)person(d.p,t);else if(d.counter)counter();else table(d.table)});
+    for(var fk=0;fk<9;fk++){var fx=ox+2+fk*2,fy=fk===4?oy+58:oy+61,fl2=rm?0:Math.floor(t*8+fk*1.7)%3;F(cx,fx,fy+1,1,1,"#ff9a1f");F(cx,fx,fy-(fl2===2?1:0),1,1,fl2===1?"#ffffff":"#ffe27a");cx.fillStyle="rgba(255,200,90,.18)";cx.fillRect(fx-1,fy-1,3,4)}
     LIGHTS.forEach(function(b){var on=rm||((t*1.6+b.ph)%3)>.6;F(cx,b.x,b.y,1,2,on?b.c:"#333");if(on){cx.fillStyle=b.c+"33";cx.fillRect(b.x-1,b.y,3,3)}});
     if(!rm)SNOW.forEach(function(f){var y=(f.b*L.h+t*8*f.v)%L.h,x=(f.a*L.w+Math.sin(t*.8+f.ph)*3+L.w)%L.w;F(cx,x|0,y|0,1,1,"rgba(255,255,255,.7)")});
     parts.forEach(function(q){
