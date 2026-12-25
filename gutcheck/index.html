@@ -76,14 +76,14 @@ input::placeholder{color:#6a5a9a}
 <div id="app" aria-live="polite"></div>
 </main>
 <script>
-var SITE="https://stephenslev.github.io/Bullseye/gutcheck/",TL=120,MAX=100000;
+var SITE="https://stephenslev.github.io/Bullseye/gutcheck/",TL=120,MAX=10000;
 var SETS=[
- [["How many steps are there from the ground to the top of the Eiffel Tower?",1665,"steps"],["Minnesota is the “Land of 10,000 Lakes.” How many lakes (10+ acres) does it actually have?",11842,"lakes"],["How many calories are in a McDonald’s Big Mac?",590,"calories"],["How many rooms are in Buckingham Palace?",775,"rooms"],["How many miles around is the Earth at the equator?",24901,"miles"]],
- [["How many career home runs did Babe Ruth hit?",714,"home runs"],["How long is the Mississippi River, in miles?",2340,"miles"],["How tall is Dubai’s Burj Khalifa, in feet?",2717,"feet"],["How many islands make up the Philippines?",7641,"islands"],["How many words are in Harry Potter and the Sorcerer’s Stone?",76944,"words"]],
- [["How many seats are in the Rose Bowl stadium?",89702,"seats"],["How many career regular-season points did Wayne Gretzky score?",2857,"points"],["How many rooms are in the White House?",132,"rooms"],["How tall is the Statue of Liberty from the ground to the tip of the torch, in feet?",305,"feet"],["How tall is Mount Everest, in feet?",29032,"feet"]],
- [["How many windows does the Empire State Building have?",6514,"windows"],["How long is the Golden Gate Bridge from end to end, in feet?",8981,"feet"],["How many Pokémon species are there in total (as of Scarlet & Violet)?",1025,"Pokémon"],["How many fans fit in Madison Square Garden for a Knicks game?",19812,"seats"],["What’s the record for most hot dogs eaten at Nathan’s Famous contest?",76,"hot dogs"]],
- [["How wide is the Earth, in miles (its average diameter)?",7918,"miles"],["How tall is the Eiffel Tower, in feet?",1083,"feet"],["How many verses are in the Quran?",6236,"verses"],["What’s the most points one NBA team has scored in a single game?",186,"points"],["How long is the Great Wall of China, in miles (all its branches)?",13171,"miles"]],
- [["How long is an American football field including both end zones, in feet?",360,"feet"],["How many stairs do runners climb in the Empire State Building race to the 86th floor?",1576,"stairs"],["How many McDonald’s restaurants were there worldwide at the end of 2024?",43477,"restaurants"],["How many Olympic medals has Michael Phelps won?",28,"medals"],["How many words are in the original U.S. Constitution, signatures included?",4543,"words"]]
+ [["How many steps are there from the ground to the top of the Eiffel Tower?",1665,"steps"],["How many stairs does it take to climb Toronto’s CN Tower?",1776,"stairs"],["How many calories are in a McDonald’s Big Mac?",590,"calories"],["How many rooms are in Buckingham Palace?",775,"rooms"],["How tall is the Washington Monument, in feet?",555,"feet"]],
+ [["How many career home runs did Babe Ruth hit?",714,"home runs"],["How long is the Mississippi River, in miles?",2340,"miles"],["How tall is Dubai’s Burj Khalifa, in feet?",2717,"feet"],["How many islands make up the Philippines?",7641,"islands"],["How many pages are in the first US hardcover edition of Harry Potter and the Sorcerer’s Stone?",309,"pages"]],
+ [["How long was the Titanic, in feet?",882,"feet"],["How many career regular-season points did Wayne Gretzky score?",2857,"points"],["How many rooms are in the White House?",132,"rooms"],["How tall is the Statue of Liberty from the ground to the tip of the torch, in feet?",305,"feet"],["How high above sea level is Denver, in feet?",5280,"feet"]],
+ [["How many windows does the Empire State Building have?",6514,"windows"],["How long is the Golden Gate Bridge from end to end, in feet?",8981,"feet"],["How many Pokémon species are there in total (as of Scarlet & Violet)?",1025,"Pokémon"],["How many red double stitches hold a Major League baseball together?",108,"stitches"],["What’s the record for most hot dogs eaten at Nathan’s Famous contest?",76,"hot dogs"]],
+ [["How wide is the Earth, in miles (its average diameter)?",7918,"miles"],["How tall is the Eiffel Tower, in feet?",1083,"feet"],["How many verses are in the Quran?",6236,"verses"],["What’s the most points one NBA team has scored in a single game?",186,"points"],["How long is the Nile River, in miles?",4132,"miles"]],
+ [["How long is an American football field including both end zones, in feet?",360,"feet"],["How many stairs do runners climb in the Empire State Building race to the 86th floor?",1576,"stairs"],["How many floors does Dubai’s Burj Khalifa have?",163,"floors"],["How many Olympic medals has Michael Phelps won?",28,"medals"],["How many words are in the original U.S. Constitution, signatures included?",4543,"words"]]
 ];
 var BASE=Date.UTC(2026,11,25),now=new Date(),DAY=Math.floor((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-BASE)/864e5);
 var Q=SETS[((DAY%SETS.length)+SETS.length)%SETS.length];
@@ -161,8 +161,8 @@ function tick(){if(phase!=="ask"){stopTimer();return}var rem=Math.max(0,(deadlin
   if(sec<=5&&sec>0&&sec<lastSec)SFX.tick();lastSec=sec;
   if(rem<=0){stopTimer();var el=document.getElementById("g"),v=el?parse(el.value):NaN;if(v>0&&v<=MAX)submit(true);else{res.push({q:Q[k],g:null,p:0});phase="result";render(true)}}}
 function submit(auto){var el=document.getElementById("g"),v=el?parse(el.value):NaN;
-  if(!(v>0)){err="Type a number (all answers are between 1 and 100,000).";render();return}
-  if(v>MAX){err="Too big! Every answer is 100,000 or less.";render();return}
+  if(!(v>0)){err="Type a number (all answers are between 1 and 10,000).";render();return}
+  if(v>MAX){err="Too big! Every answer is 10,000 or less.";render();return}
   stopTimer();var p=points(v,Q[k][1]);res.push({q:Q[k],g:v,p:p});phase="result";err="";SFX.strike(p);render(true)}
 function next(){k++;err="";if(k>=5){phase="done";render();showEnd()}else{phase="ask";render();startTimer();focusIn()}}
 function focusIn(){var g=document.getElementById("g");if(g&&!(matchMedia&&matchMedia("(hover: none)").matches))g.focus()}
@@ -173,7 +173,7 @@ function render(fresh){
   h+='<div class="stage">'+stage(phase==="result"&&r?r.p:0,phase==="result",fresh)+'</div>';
   if(phase==="intro"||phase==="ask"){
     h+='<div class="panel"><div class="lab">GO WITH YOUR GUT</div><div class="q">'+esc(Q[k][0])+'</div><div class="timer" id="timer"><i id="tbar"></i><span id="tnum">2:00</span></div>'
-     +'<div class="row"><input id="g" inputmode="numeric" enterkeyhint="go" autocomplete="off" placeholder="your guess" aria-label="Your guess"><button class="btn" id="go">▶ GO</button></div><div class="hint">Every answer is between 1 and 100,000.</div><div class="err">'+esc(err)+'</div></div>';
+     +'<div class="row"><input id="g" inputmode="numeric" enterkeyhint="go" autocomplete="off" placeholder="your guess" aria-label="Your guess"><button class="btn" id="go">▶ GO</button></div><div class="hint">Every answer is between 1 and 10,000.</div><div class="err">'+esc(err)+'</div></div>';
   }else if(phase==="result"){
     var v=verdict(r.p);
     h+='<div class="panel res"><div class="pts" style="color:'+v[1]+'">'+(fresh?'<span id="pcount">0</span>':r.p)+'</div><div class="lab" style="text-align:center">POINTS</div><div class="verdict" style="color:'+v[1]+'">'+(r.g==null?"TIME’S UP!":v[0])+'</div>'
@@ -191,7 +191,7 @@ function render(fresh){
   if(phase==="intro")showIntro();
 }
 function showIntro(){var o=document.createElement("div");o.className="pop";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");
-  o.innerHTML='<div class="panel"><div class="call">HOW TO PLAY</div><ol class="how"><li><b>5 questions</b>, one gut guess each.</li><li>Every answer is between <b>1</b> and <b>100,000</b>.</li><li>You get <b>2 minutes</b> per question.</li><li>Points = how close you are. <b>90% close = 90 points.</b></li><li>Hit 95+ to <b>ring the bell</b> 🔔</li></ol><button class="btn wide" id="begin">▶ STEP RIGHT UP</button></div>';
+  o.innerHTML='<div class="panel"><div class="call">HOW TO PLAY</div><ol class="how"><li><b>5 questions</b>, one gut guess each.</li><li>Every answer is between <b>1</b> and <b>10,000</b>.</li><li>You get <b>2 minutes</b> per question.</li><li>Points = how close you are. <b>90% close = 90 points.</b></li><li>Hit 95+ to <b>ring the bell</b> 🔔</li></ol><button class="btn wide" id="begin">▶ STEP RIGHT UP</button></div>';
   document.body.appendChild(o);var b=o.querySelector("#begin");b.addEventListener("click",function(){SFX.blip();o.remove();phase="ask";render();startTimer();focusIn()});b.focus()}
 function showEnd(){var o=document.createElement("div");o.className="pop";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");
   o.innerHTML='<div class="panel"><div class="call">'+rank().toUpperCase()+'</div><div class="big">'+total()+'/500</div><div class="emrow">'+res.map(function(r){return emo(r.p)}).join("")+'</div><p style="text-align:center;color:var(--muted);font-size:1.05rem;margin:4px 0 10px">🔔 95+ · 🟩 80+ · 🟨 60+ · 🟧 40+ · 🟥 under 40</p><button class="btn wide" id="eshare">↗ SHARE YOUR SCORE</button><button class="btn wide alt" id="eclose">SEE YOUR ANSWERS</button></div>';
