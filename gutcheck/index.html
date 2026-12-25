@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gut Check: the daily estimate game</title>
+<meta name="description" content="Five questions a day, one gut guess each. The closer you are, the higher the puck flies. Can you ring the bell?">
+<meta property="og:title" content="Gut Check: the daily estimate game">
+<meta property="og:description" content="Five questions, one gut guess each. Can you ring the bell?">
+<meta name="theme-color" content="#140726">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#140726;--panel:#21103d;--line:#4a2a7a;--ink:#fff6ea;--muted:#c3b2e6;--y:#ffd23f;--r:#ff3b5c;--g:#3dff8a;--c:#38e1ff;--o:#ff9f1c;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{overflow-x:clip}
+body{margin:0;min-height:100vh;background:var(--bg) radial-gradient(ellipse at 50% -10%,#3b1a6b 0,#140726 65%) fixed;color:var(--ink);font:1.4rem/1.15 VT323,ui-monospace,monospace}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:20;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+main{max-width:520px;margin:0 auto;padding:12px 14px 48px}
+h1{font:400 1.6rem/1.1 "Press Start 2P",monospace;margin:4px 0 10px;color:var(--y);text-shadow:3px 3px 0 var(--r),6px 6px 0 #0b0418;letter-spacing:1px}
+.hud{display:flex;justify-content:space-between;gap:8px;font:400 .56rem/1.4 "Press Start 2P",monospace;color:var(--c);background:rgba(16,6,32,.9);border:3px solid var(--line);padding:9px 10px;margin-bottom:8px}
+.hud .s{color:var(--y)}
+.stage{position:relative;border:3px solid var(--line);background:#0b0418;overflow:hidden}
+.stage svg{display:block;width:100%;height:auto;shape-rendering:crispEdges}
+.panel{background:rgba(33,16,61,.96);border:3px solid var(--line);padding:12px;margin-top:8px}
+.lab{font:400 .52rem/1.5 "Press Start 2P",monospace;color:var(--muted);margin-bottom:6px}
+.q{font-size:1.8rem;line-height:1.08;color:#fff;background:#120624;border-left:6px solid var(--y);padding:10px 12px}
+.timer{position:relative;height:16px;margin:10px 0 8px;background:#120624;border:2px solid var(--line);overflow:hidden}
+.timer i{position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--g);transition:width .1s linear}
+.timer.low i{background:var(--r)}
+.timer span{position:absolute;right:6px;top:0;font:400 .5rem/12px "Press Start 2P",monospace;color:#fff;text-shadow:0 1px 0 #000}
+.row{display:flex;gap:8px}
+input{flex:1;min-width:0;font:inherit;font-size:1.9rem;background:#120624;color:var(--y);border:3px solid var(--line);padding:6px 10px}
+input:focus{outline:none;border-color:var(--c)}
+input::placeholder{color:#6a5a9a}
+.btn{font:400 .75rem/1 "Press Start 2P",monospace;padding:14px 12px;background:var(--y);color:#1a0b2e;border:0;box-shadow:0 5px 0 #9a7400;cursor:pointer;touch-action:manipulation}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #9a7400}
+.btn.wide{display:block;width:100%;margin-top:10px}
+.btn.alt{background:#120624;color:var(--c);border:3px solid var(--line);box-shadow:none}
+.hint{color:var(--muted);font-size:1.05rem;margin-top:6px}
+.err{color:var(--r);min-height:1em;font-size:1.1rem;margin-top:4px}
+.res{text-align:center}
+.pts{font:400 2.2rem/1.2 "Press Start 2P",monospace;margin:4px 0 2px}
+.verdict{font:400 .8rem/1.5 "Press Start 2P",monospace;margin-bottom:8px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.cmp div{background:#120624;border:2px solid var(--line);padding:8px}
+.cmp b{display:block;font:400 .5rem/1.4 "Press Start 2P",monospace;color:var(--muted);margin-bottom:4px}
+.cmp span{font-size:1.6rem;color:var(--ink)}
+.cmp .ans span{color:var(--g)}
+.hist{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.hrow{display:flex;justify-content:space-between;gap:8px;border:2px solid var(--line);padding:6px 8px;background:#120624;font-size:1.15rem;text-align:left}
+.hrow b{color:var(--y);white-space:nowrap}
+.hrow small{display:block;color:var(--muted)}
+.pop{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,2,14,.78)}
+.pop .panel{max-width:440px;width:100%;margin:0;box-shadow:6px 6px 0 #000}
+.call{font:400 1.05rem/1.4 "Press Start 2P",monospace;color:var(--y);text-align:center;text-shadow:3px 3px 0 var(--r);margin:4px 0 12px}
+.how{margin:0 0 10px;padding-left:1.2em;font-size:1.35rem}.how li{margin:5px 0}
+.big{font:400 1.9rem/1.2 "Press Start 2P",monospace;text-align:center;color:var(--g);margin:6px 0}
+.emrow{text-align:center;font-size:1.9rem;letter-spacing:4px;margin:6px 0}
+.mute{position:fixed;top:10px;right:10px;z-index:25;font:400 .5rem/1 "Press Start 2P",monospace;padding:8px;background:#120624;color:var(--y);border:2px solid var(--line);cursor:pointer}
+/* stage animation */
+#puck{transition:transform 1.1s cubic-bezier(.2,.9,.25,1)}
+.wheel{transform-origin:28px 44px;animation:spin 24s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bulb{animation:tw 1.2s steps(2) infinite}.bulb.b2{animation-delay:.6s}
+@keyframes tw{50%{opacity:.25}}
+.ring{animation:ring .18s steps(2) 6}@keyframes ring{50%{transform:translateX(1px)}}
+.cheer{animation:hop .35s steps(2) 6}@keyframes hop{50%{transform:translateY(-3px)}}
+.m1{animation:hideA .01s .38s both}@keyframes hideA{to{opacity:0}}.m2{animation:showA .01s .38s both}@keyframes showA{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#puck{transition:none}.wheel,.bulb,.ring,.cheer{animation:none}.m1{display:none}.m2{animation:none}}
+</style>
+</head>
+<body>
+<button class="mute" id="mute" type="button">SOUND ON</button>
+<main>
+<h1>GUT CHECK</h1>
+<div id="app" aria-live="polite"></div>
+</main>
+<script>
+var SITE="https://stephenslev.github.io/Bullseye/gutcheck/",TL=120,MAX=100000;
+var SETS=[
+ [["How many steps are there from the ground to the top of the Eiffel Tower?",1665,"steps"],["Minnesota is the “Land of 10,000 Lakes.” How many lakes (10+ acres) does it actually have?",11842,"lakes"],["How many calories are in a McDonald’s Big Mac?",590,"calories"],["How many rooms are in Buckingham Palace?",775,"rooms"],["How many miles around is the Earth at the equator?",24901,"miles"]],
+ [["How many career home runs did Babe Ruth hit?",714,"home runs"],["How long is the Mississippi River, in miles?",2340,"miles"],["How tall is Dubai’s Burj Khalifa, in feet?",2717,"feet"],["How many islands make up the Philippines?",7641,"islands"],["How many words are in Harry Potter and the Sorcerer’s Stone?",76944,"words"]],
+ [["How many seats are in the Rose Bowl stadium?",89702,"seats"],["How many career regular-season points did Wayne Gretzky score?",2857,"points"],["How many rooms are in the White House?",132,"rooms"],["How tall is the Statue of Liberty from the ground to the tip of the torch, in feet?",305,"feet"],["How tall is Mount Everest, in feet?",29032,"feet"]],
+ [["How many windows does the Empire State Building have?",6514,"windows"],["How long is the Golden Gate Bridge from end to end, in feet?",8981,"feet"],["How many Pokémon species are there in total (as of Scarlet & Violet)?",1025,"Pokémon"],["How many fans fit in Madison Square Garden for a Knicks game?",19812,"seats"],["What’s the record for most hot dogs eaten at Nathan’s Famous contest?",76,"hot dogs"]],
+ [["How wide is the Earth, in miles (its average diameter)?",7918,"miles"],["How tall is the Eiffel Tower, in feet?",1083,"feet"],["How many verses are in the Quran?",6236,"verses"],["What’s the most points one NBA team has scored in a single game?",186,"points"],["How long is the Great Wall of China, in miles (all its branches)?",13171,"miles"]],
+ [["How long is an American football field including both end zones, in feet?",360,"feet"],["How many stairs do runners climb in the Empire State Building race to the 86th floor?",1576,"stairs"],["How many McDonald’s restaurants were there worldwide at the end of 2024?",43477,"restaurants"],["How many Olympic medals has Michael Phelps won?",28,"medals"],["How many words are in the original U.S. Constitution, signatures included?",4543,"words"]]
+];
+var BASE=Date.UTC(2026,11,25),now=new Date(),DAY=Math.floor((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-BASE)/864e5);
+var Q=SETS[((DAY%SETS.length)+SETS.length)%SETS.length];
+var phase="intro",k=0,res=[],err="",tId=null,deadline=0,lastSec=99,anim=false;
+
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function num(n){return Number(n).toLocaleString("en-US",{maximumFractionDigits:2})}
+function parse(s){s=String(s).replace(/[,\s]/g,"").toLowerCase();var m=s.match(/^(\d*\.?\d+)(k)?$/);if(!m)return NaN;return parseFloat(m[1])*(m[2]?1000:1)}
+function points(g,a){if(!(g>0))return 0;return Math.round(100*Math.min(g,a)/Math.max(g,a))}
+function total(){return res.reduce(function(s,r){return s+r.p},0)}
+function emo(p){return p>=95?"🔔":p>=80?"🟩":p>=60?"🟨":p>=40?"🟧":"🟥"}
+function verdict(p){return p>=95?["DING DING DING!","var(--y)"]:p>=80?["STRONG GUT!","var(--g)"]:p>=60?["NOT BAD!","var(--c)"]:p>=40?["MEH...","var(--o)"]:["OOF. WEAK.","var(--r)"]}
+function rank(){var t=total();return t>=450?"Gut of Steel":t>=375?"Trust Your Gut":t>=300?"Solid Hunch":t>=200?"Butterflies":"Indigestion"}
+
+/* ---------- sound ---------- */
+var SFX=(function(){var ac=null,m=null,muted=false;try{muted=localStorage.getItem("gut_mute")==="1"}catch(x){}
+  function init(){if(!ac){var A=window.AudioContext||window.webkitAudioContext;if(!A)return null;try{ac=new A()}catch(x){return null}m=ac.createGain();m.gain.value=muted?0:.7;m.connect(ac.destination)}if(ac.state==="suspended")ac.resume();return ac}
+  function tone(type,f,t,d,v,f2){var o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(m);o.start(t);o.stop(t+d+.05)}
+  function noise(t,d,v,fq){var n=ac.sampleRate*d,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(var i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);var s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type="bandpass";f.frequency.value=fq||1000;g.gain.value=v;s.connect(f);f.connect(g);g.connect(m);s.start(t)}
+  return{blip:function(){if(init())tone("square",880,ac.currentTime,.05,.05,1200)},
+    tick:function(){if(init())tone("square",1250,ac.currentTime,.04,.05)},
+    strike:function(p){if(!init())return;var t=ac.currentTime;noise(t+.35,.12,.9,300);tone("sine",90,t+.35,.2,.8,45);tone("triangle",220,t+.45,1,.06,220+p*12);
+      if(p>=95){[1568,2093].forEach(function(f,i){tone("sine",f,t+1.45+i*.02,1.2,.12)});noise(t+1.6,.9,.25,1800)}else if(p>=60)noise(t+1.5,.5,.12,1500);else tone("sawtooth",200,t+1.5,.5,.05,120)},
+    muted:function(){return muted},
+    toggle:function(){muted=!muted;try{localStorage.setItem("gut_mute",muted?"1":"0")}catch(x){}if(init())m.gain.value=muted?0:.7;return muted}}})();
+
+/* ---------- carnival stage ---------- */
+function stage(p,hit,fresh){
+  var o='<svg viewBox="0 0 160 120" role="img" aria-label="'+(hit?'A strength tester. Your guess sent the puck to '+p+' out of 100.':'A carnival strength tester, waiting for your guess')+'">';
+  o+='<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d0420"/><stop offset="1" stop-color="#3a1460"/></linearGradient></defs><rect width="160" height="120" fill="url(#sky)"/>';
+  for(var i=0;i<26;i++)o+='<rect x="'+((i*37)%158)+'" y="'+((i*23)%40)+'" width="1" height="1" fill="#fff" opacity="'+(.4+(i%3)*.2)+'"/>';
+  // ferris wheel
+  o+='<g opacity=".9"><g class="wheel"><circle cx="28" cy="44" r="22" fill="none" stroke="#6b3fa0" stroke-width="1.5"/>';
+  for(i=0;i<8;i++){var a=i*Math.PI/4,x=28+22*Math.cos(a),y=44+22*Math.sin(a);o+='<line x1="28" y1="44" x2="'+x.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="#6b3fa0" stroke-width=".8"/><rect class="bulb'+(i%2?' b2':'')+'" x="'+(x-1.5).toFixed(1)+'" y="'+(y-1.5).toFixed(1)+'" width="3" height="3" fill="'+["#ffd23f","#ff3b5c","#38e1ff","#3dff8a"][i%4]+'"/>'}
+  o+='</g><path d="M28 44 L18 76 M28 44 L38 76" stroke="#4a2a7a" stroke-width="2"/></g>';
+  // tent
+  o+='<path d="M112 50 L136 30 L160 50 Z" fill="#ff3b5c"/><path d="M118 50 L136 30 L130 50 Z M142 50 L136 30 L154 50 Z" fill="#fff6ea"/><rect x="114" y="50" width="44" height="26" fill="#c81d3e"/>';
+  for(i=0;i<4;i++)o+='<rect x="'+(116+i*11)+'" y="50" width="5" height="26" fill="#fff6ea"/>';
+  o+='<rect x="130" y="60" width="12" height="16" fill="#1a0b2e"/>';
+  // string lights
+  for(i=0;i<20;i++){var lx=i*8+4,ly=6+Math.round(3*Math.sin(Math.PI*((lx%40)/40)));o+='<rect class="bulb'+(i%2?' b2':'')+'" x="'+lx+'" y="'+ly+'" width="2" height="2" fill="'+["#ffd23f","#ff3b5c","#38e1ff","#3dff8a"][i%4]+'"/>'}
+  o+='<path d="M0 6 Q20 10 40 6 T80 6 T120 6 T160 6" stroke="#222" stroke-width=".5" fill="none"/>';
+  // ground
+  o+='<rect y="96" width="160" height="24" fill="#2a1446"/><rect y="96" width="160" height="1" fill="#4a2a7a"/>';
+  // strength tester tower
+  var TX=72,top=14,bot=92,h=bot-top;
+  o+='<rect x="'+(TX-6)+'" y="'+top+'" width="16" height="'+(h+4)+'" fill="#3b1f66"/><rect x="'+(TX-4)+'" y="'+top+'" width="12" height="'+(h+4)+'" fill="#2a1446"/>';
+  for(i=0;i<=10;i++){var ty=bot-h*i/10;o+='<rect x="'+(TX-4)+'" y="'+ty.toFixed(1)+'" width="'+(i%5?3:5)+'" height="1" fill="#ffd23f"/>';if(i%5===0)o+='<text x="'+(TX+12)+'" y="'+(ty+2).toFixed(1)+'" font-size="4" font-family="Press Start 2P,monospace" fill="#ffd23f">'+(i*10)+'</text>'}
+  o+='<rect x="'+(TX+1)+'" y="'+top+'" width="2" height="'+h+'" fill="#8a6dbf"/>';
+  // bell
+  o+='<g class="'+(hit&&p>=95?'ring':'')+'"><path d="M'+(TX-4)+' '+(top-1)+' Q'+(TX+2)+' '+(top-12)+' '+(TX+8)+' '+(top-1)+' Z" fill="#ffd23f"/><rect x="'+(TX-5)+'" y="'+(top-1)+'" width="14" height="2" fill="#c99a00"/><rect x="'+(TX+1)+'" y="'+(top-14)+'" width="2" height="3" fill="#c99a00"/></g>';
+  if(hit&&p>=95)o+='<g fill="#fff"><rect x="'+(TX-12)+'" y="'+(top-8)+'" width="4" height="1"/><rect x="'+(TX+12)+'" y="'+(top-8)+'" width="4" height="1"/><rect x="'+(TX-10)+'" y="'+(top-13)+'" width="3" height="1"/><rect x="'+(TX+11)+'" y="'+(top-13)+'" width="3" height="1"/></g>';
+  // puck
+  var py=hit?-(h-4)*p/100:0;
+  o+='<g id="puck" style="transform:translateY(0px)" data-y="'+py.toFixed(1)+'"><rect x="'+(TX-2)+'" y="'+(bot-4)+'" width="8" height="4" fill="#ff3b5c"/><rect x="'+(TX-2)+'" y="'+(bot-4)+'" width="8" height="1" fill="#ff8fa3"/></g>';
+  // base pad
+  o+='<rect x="'+(TX-12)+'" y="'+(bot)+'" width="28" height="5" fill="#c81d3e"/><rect x="'+(TX-8)+'" y="'+(bot-2)+'" width="20" height="2" fill="#ffd23f"/><rect x="'+(TX-2)+'" y="'+(bot-3)+'" width="8" height="1" fill="#fff6ea"/>';
+  // strongman
+  var SX=96,SY=96,c=hit?' class="swing"':'';
+  o+='<g><rect x="'+(SX-3)+'" y="'+(SY-6)+'" width="2" height="6" fill="#1f2a44"/><rect x="'+(SX+1)+'" y="'+(SY-6)+'" width="2" height="6" fill="#1f2a44"/><rect x="'+(SX-4)+'" y="'+(SY-15)+'" width="8" height="9" fill="#ff3b5c"/><rect x="'+(SX-4)+'" y="'+(SY-13)+'" width="8" height="1" fill="#fff6ea"/><rect x="'+(SX-4)+'" y="'+(SY-10)+'" width="8" height="1" fill="#fff6ea"/><rect x="'+(SX-3)+'" y="'+(SY-21)+'" width="6" height="6" fill="#e0ac69"/><rect x="'+(SX-3)+'" y="'+(SY-22)+'" width="6" height="2" fill="#2b1a10"/><rect x="'+(SX-2)+'" y="'+(SY-19)+'" width="1" height="1" fill="#111"/><rect x="'+(SX+1)+'" y="'+(SY-19)+'" width="1" height="1" fill="#111"/><rect x="'+(SX-2)+'" y="'+(SY-17)+'" width="4" height="1" fill="#2b1a10"/>';
+  var up='<g><line x1="'+(SX-2)+'" y1="'+(SY-13)+'" x2="'+(SX-10)+'" y2="'+(SY-28)+'" stroke="#8b5a2b" stroke-width="2"/><rect x="'+(SX-15)+'" y="'+(SY-33)+'" width="10" height="6" fill="#7a7a86"/><rect x="'+(SX-15)+'" y="'+(SY-33)+'" width="10" height="1" fill="#b0b0bc"/></g>',
+      dn='<g><line x1="'+(SX-3)+'" y1="'+(SY-12)+'" x2="'+(TX+12)+'" y2="'+(SY-7)+'" stroke="#8b5a2b" stroke-width="2"/><rect x="'+(TX+6)+'" y="'+(SY-10)+'" width="6" height="9" fill="#7a7a86"/><rect x="'+(TX+6)+'" y="'+(SY-10)+'" width="1" height="9" fill="#b0b0bc"/></g>';
+  o+=hit?(fresh?'<g class="m1">'+up+'</g><g class="m2">'+dn+'</g>':dn):up;o+='</g>';
+  // crowd
+  var CC=["#38e1ff","#3dff8a","#ffd23f","#ff9f1c","#c58bff","#ff8fa3"],cheer=hit&&p>=60;
+  for(i=0;i<9;i++){var cx=6+i*17+(i>3?6:0);if(cx>60&&cx<110)continue;var col=CC[i%6];o+='<g'+(cheer?' class="cheer" style="animation-delay:'+(i*.05)+'s"':'')+'><rect x="'+(cx-3)+'" y="105" width="6" height="15" fill="'+col+'"/><rect x="'+(cx-2)+'" y="99" width="5" height="6" fill="'+["#f1c27d","#8d5524","#ffdbac","#c68642"][i%4]+'"/>'+(cheer?'<rect x="'+(cx-5)+'" y="98" width="2" height="7" fill="'+col+'"/><rect x="'+(cx+3)+'" y="98" width="2" height="7" fill="'+col+'"/>':'')+'</g>'}
+  return o+'</svg>';
+}
+
+/* ---------- flow ---------- */
+function stopTimer(){clearInterval(tId);tId=null}
+function startTimer(){stopTimer();deadline=performance.now()+TL*1000;lastSec=99;tId=setInterval(tick,100);tick()}
+function tick(){if(phase!=="ask"){stopTimer();return}var rem=Math.max(0,(deadline-performance.now())/1000),sec=Math.ceil(rem),b=document.getElementById("tbar"),n=document.getElementById("tnum"),w=document.getElementById("timer");
+  if(b)b.style.width=(rem/TL*100)+"%";if(n)n.textContent=Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");if(w)w.classList.toggle("low",rem<=10);
+  if(sec<=5&&sec>0&&sec<lastSec)SFX.tick();lastSec=sec;
+  if(rem<=0){stopTimer();var el=document.getElementById("g"),v=el?parse(el.value):NaN;if(v>0&&v<=MAX)submit(true);else{res.push({q:Q[k],g:null,p:0});phase="result";render(true)}}}
+function submit(auto){var el=document.getElementById("g"),v=el?parse(el.value):NaN;
+  if(!(v>0)){err="Type a number (all answers are between 1 and 100,000).";render();return}
+  if(v>MAX){err="Too big! Every answer is 100,000 or less.";render();return}
+  stopTimer();var p=points(v,Q[k][1]);res.push({q:Q[k],g:v,p:p});phase="result";err="";SFX.strike(p);render(true)}
+function next(){k++;err="";if(k>=5){phase="done";render();showEnd()}else{phase="ask";render();startTimer();focusIn()}}
+function focusIn(){var g=document.getElementById("g");if(g&&!(matchMedia&&matchMedia("(hover: none)").matches))g.focus()}
+function shareText(){return"🎪 Gut Check: "+total()+"/500 ("+rank()+")\n"+res.map(function(r){return emo(r.p)}).join("")+"\nCan you beat my gut?\n"+SITE}
+
+function render(fresh){
+  var r=res[res.length-1],h='<div class="hud"><span>'+(phase==="done"?"ALL 5 DONE":"QUESTION "+Math.min(k+1,5)+" OF 5")+'</span><span class="s">SCORE '+total()+'</span></div>';
+  h+='<div class="stage">'+stage(phase==="result"&&r?r.p:0,phase==="result",fresh)+'</div>';
+  if(phase==="intro"||phase==="ask"){
+    h+='<div class="panel"><div class="lab">GO WITH YOUR GUT</div><div class="q">'+esc(Q[k][0])+'</div><div class="timer" id="timer"><i id="tbar"></i><span id="tnum">2:00</span></div>'
+     +'<div class="row"><input id="g" inputmode="numeric" enterkeyhint="go" autocomplete="off" placeholder="your guess" aria-label="Your guess"><button class="btn" id="go">▶ GO</button></div><div class="hint">Every answer is between 1 and 100,000.</div><div class="err">'+esc(err)+'</div></div>';
+  }else if(phase==="result"){
+    var v=verdict(r.p);
+    h+='<div class="panel res"><div class="pts" style="color:'+v[1]+'">'+(fresh?'<span id="pcount">0</span>':r.p)+'</div><div class="lab" style="text-align:center">POINTS</div><div class="verdict" style="color:'+v[1]+'">'+(r.g==null?"TIME’S UP!":v[0])+'</div>'
+     +'<div class="cmp"><div><b>YOUR GUT</b><span>'+(r.g==null?"—":num(r.g))+'</span></div><div class="ans"><b>THE ANSWER</b><span>'+num(r.q[1])+'</span><small style="display:block;color:var(--muted)">'+esc(r.q[2])+'</small></div></div>'
+     +'<button class="btn wide" id="next">'+(k<4?"▶ NEXT QUESTION":"▶ SEE YOUR SCORE")+'</button></div>';
+  }else if(phase==="done"){
+    h+='<div class="panel res"><div class="call">'+rank().toUpperCase()+'</div><div class="big">'+total()+'/500</div><div class="hist">'+res.map(function(x){return'<div class="hrow"><span>'+esc(x.q[0])+'<small>You: '+(x.g==null?"no guess":num(x.g))+' · Answer: '+num(x.q[1])+'</small></span><b>'+emo(x.p)+' '+x.p+'</b></div>'}).join("")+'</div><button class="btn wide" id="share">↗ SHARE YOUR SCORE</button></div>';
+  }
+  document.getElementById("app").innerHTML=h;
+  var g=document.getElementById("g");if(g)g.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();submit()}});
+  if(phase==="ask"&&tId)tick();
+  if(fresh&&phase==="result"){var pk=document.getElementById("puck"),RM=matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches,target=r.p;
+    var go=function(){if(pk)pk.style.transform="translateY("+pk.getAttribute("data-y")+"px)"};if(RM){go()}else setTimeout(go,420);
+    var pc=document.getElementById("pcount");if(pc){if(RM)pc.textContent=target;else{var t0=performance.now()+420;(function step(t){var f=Math.min(1,Math.max(0,(t-t0)/1100));pc.textContent=Math.round(target*(1-Math.pow(1-f,3)));if(f<1)requestAnimationFrame(step)})(performance.now())}}}
+  if(phase==="intro")showIntro();
+}
+function showIntro(){var o=document.createElement("div");o.className="pop";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");
+  o.innerHTML='<div class="panel"><div class="call">HOW TO PLAY</div><ol class="how"><li><b>5 questions</b>, one gut guess each.</li><li>Every answer is between <b>1</b> and <b>100,000</b>.</li><li>You get <b>2 minutes</b> per question.</li><li>Points = how close you are. <b>90% close = 90 points.</b></li><li>Hit 95+ to <b>ring the bell</b> 🔔</li></ol><button class="btn wide" id="begin">▶ STEP RIGHT UP</button></div>';
+  document.body.appendChild(o);var b=o.querySelector("#begin");b.addEventListener("click",function(){SFX.blip();o.remove();phase="ask";render();startTimer();focusIn()});b.focus()}
+function showEnd(){var o=document.createElement("div");o.className="pop";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");
+  o.innerHTML='<div class="panel"><div class="call">'+rank().toUpperCase()+'</div><div class="big">'+total()+'/500</div><div class="emrow">'+res.map(function(r){return emo(r.p)}).join("")+'</div><p style="text-align:center;color:var(--muted);font-size:1.05rem;margin:4px 0 10px">🔔 95+ · 🟩 80+ · 🟨 60+ · 🟧 40+ · 🟥 under 40</p><button class="btn wide" id="eshare">↗ SHARE YOUR SCORE</button><button class="btn wide alt" id="eclose">SEE YOUR ANSWERS</button></div>';
+  document.body.appendChild(o);o.addEventListener("click",function(e){var b=e.target.closest("button");if(e.target===o||b&&b.id==="eclose")o.remove();else if(b&&b.id==="eshare")share(b)})}
+function share(btn){SFX.blip();var t=shareText();function d(m){btn.textContent=m}
+  if(navigator.share&&matchMedia&&matchMedia("(hover: none)").matches)navigator.share({text:t}).then(function(){d("SHARED!")},function(){});
+  else{try{navigator.clipboard.writeText(t).then(function(){d("COPIED!")},function(){d("COPY FAILED")})}catch(x){d("COPY FAILED")}}}
+document.getElementById("app").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;if(b.id==="go")submit();else if(b.id==="next"){SFX.blip();next()}else if(b.id==="share")share(b)});
+function ml(){document.getElementById("mute").textContent=SFX.muted()?"SOUND OFF":"SOUND ON"}
+document.getElementById("mute").addEventListener("click",function(){SFX.toggle();ml()});ml();
+render();
+</script>
+</body>
+</html>
