@@ -80,9 +80,9 @@ body.flick .blink{animation-duration:.16s}
   <div id="app" aria-live="polite"></div>
 </div>
 <script>
-var SITE="https://stephenslev.github.io/Bullseye/gutcheck/",TL=120,MAX=10000;
+var SITE="https://stephenslev.github.io/Bullseye/gutcheck/",TL=120,MAX=5000;
 var SETS=[
- [["How many pieces are in LEGO’s giant Ultimate Collector’s Millennium Falcon set?",7541,"pieces"],["How tall is London’s Big Ben clock tower, in feet?",316,"feet"],["How many episodes of Seinfeld were made?",180,"episodes"],["How many species of penguin are there?",18,"species"],["What’s the most points one team has ever scored in an NFL game, playoffs included?",73,"points"]]
+ [["How many pieces are in the giant LEGO Disney Castle set?",4080,"pieces"],["How tall is London’s Big Ben clock tower, in feet?",316,"feet"],["How tall is St. Louis’s Gateway Arch, in feet?",630,"feet"],["How many species of penguin are there?",18,"species"],["What’s the most points one team has ever scored in an NFL game, playoffs included?",73,"points"]]
 ];
 var BASE=Date.UTC(2026,11,25),now=new Date(),DAY=Math.floor((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-BASE)/864e5);
 var Q=SETS[((DAY%SETS.length)+SETS.length)%SETS.length];
@@ -272,8 +272,8 @@ function tick(){if(phase!=="ask"){stopTimer();return}var rem=Math.max(0,(deadlin
   if(sec<=5&&sec>0&&sec<lastSec)SFX.tick();lastSec=sec;
   if(rem<=0){stopTimer();var el=document.getElementById("g"),v=el?parse(el.value):NaN;if(v>0&&v<=MAX)submit();else{res.push({q:Q[k],g:null,p:0});phase="result";SFX.womp();render()}}}
 function submit(){var el=document.getElementById("g"),v=el?parse(el.value):NaN;
-  if(!(v>0)){err="Type a number (every answer is between 1 and 10,000).";render();return}
-  if(v>MAX){err="Too big! Every answer is 10,000 or less.";render();return}
+  if(!(v>0)){err="Type a number (every answer is between 1 and 5,000).";render();return}
+  if(v>MAX){err="Too big! Every answer is 5,000 or less.";render();return}
   stopTimer();if(el)el.blur();var p=points(v,Q[k][1]);res.push({q:Q[k],g:v,p:p});phase="striking";err="";render();
   strike(p,function(){phase="result";render()})}
 function next(){k++;err="";setPuck(0);var h=home();setCam(h.x,h.y,h.z);SC.man.innerHTML=manSvg("up");if(k>=5){phase="done";render();showEnd()}else{phase="ask";render();startTimer();focusIn()}}
@@ -284,7 +284,7 @@ function render(){
   document.getElementById("hud").innerHTML=(phase==="done"?"ALL 5 DONE":"Q "+Math.min(k+1,5)+"/5")+"<br>SCORE <b>"+total()+"</b>";
   if(phase==="intro"||phase==="ask"||phase==="striking"){
     h+='<div class="panel"><div class="lab">GO WITH YOUR GUT</div><div class="q">'+esc(Q[k][0])+'</div><div class="timer" id="timer"><i id="tbar"></i><span id="tnum">2:00</span></div>'
-     +'<div class="row"><input id="g" inputmode="numeric" enterkeyhint="go" autocomplete="off" placeholder="your guess" aria-label="Your guess"><button class="btn" id="go">▶ SWING</button></div><div class="hint">Every answer is between 1 and 10,000.</div><div class="err">'+esc(err)+'</div></div>';
+     +'<div class="row"><input id="g" inputmode="numeric" enterkeyhint="go" autocomplete="off" placeholder="your guess" aria-label="Your guess"><button class="btn" id="go">▶ SWING</button></div><div class="hint">Every answer is between 1 and 5,000.</div><div class="err">'+esc(err)+'</div></div>';
   }else if(phase==="result"){
     var v=verdict(r.p);
     h+='<div class="panel res"><div class="pts" style="color:'+v[1]+'">'+r.p+'</div><div class="lab" style="text-align:center">POINTS</div><div class="verdict" style="color:'+v[1]+'">'+(r.g==null?"TIME’S UP!":v[0])+'</div>'
@@ -299,7 +299,7 @@ function render(){
   if(phase==="intro")showIntro();
 }
 function showIntro(){var o=document.createElement("div");o.className="pop";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");
-  o.innerHTML='<div class="panel"><div class="call">HOW TO PLAY</div><ol class="how"><li><b>5 questions</b>, one gut guess each.</li><li>Every answer is between <b>1</b> and <b>10,000</b>.</li><li>You get <b>2 minutes</b> per question.</li><li>Points = how close you are. <b>90% close = 90 points.</b></li><li>Hit 95+ to <b>ring the bell</b> 🔔</li></ol><button class="btn wide" id="begin">▶ STEP RIGHT UP</button></div>';
+  o.innerHTML='<div class="panel"><div class="call">HOW TO PLAY</div><ol class="how"><li><b>5 questions</b>, one gut guess each.</li><li>Every answer is between <b>1</b> and <b>5,000</b>.</li><li>You get <b>2 minutes</b> per question.</li><li>Points = how close you are. <b>90% close = 90 points.</b></li><li>Hit 95+ to <b>ring the bell</b> 🔔</li></ol><button class="btn wide" id="begin">▶ STEP RIGHT UP</button></div>';
   document.body.appendChild(o);var b=o.querySelector("#begin");b.addEventListener("click",function(){SFX.blip();SFX.ambient();o.remove();phase="ask";render();startTimer();focusIn()});b.focus()}
 function showEnd(){var o=document.createElement("div");o.className="pop";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");
   o.innerHTML='<div class="panel"><div class="call">'+rank().toUpperCase()+'</div><div class="big">'+total()+'/500</div><div class="emrow">'+res.map(function(r){return emo(r.p)}).join("")+'</div><p style="text-align:center;color:var(--muted);font-size:1.05rem;margin:4px 0 10px">🔔 95+ · 🟩 80+ · 🟨 60+ · 🟧 40+ · 🟥 under 40</p><button class="btn wide" id="eshare">↗ SHARE YOUR SCORE</button><button class="btn wide alt" id="eclose">SEE YOUR ANSWERS</button></div>';
