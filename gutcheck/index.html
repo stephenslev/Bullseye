@@ -61,6 +61,7 @@ input::placeholder{color:#6a5a9a}
 .emrow{text-align:center;font-size:1.9rem;letter-spacing:4px;margin:6px 0}
 #meter{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:6;font:400 3rem/1 "Press Start 2P",monospace;color:var(--y);text-shadow:4px 4px 0 var(--r),0 0 18px rgba(255,210,63,.6);opacity:0;transition:opacity .25s;pointer-events:none}
 body.cam #meter{opacity:1}
+#skip{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:8;font:400 .55rem/1 "Press Start 2P",monospace;color:#fff;background:rgba(10,4,22,.6);border:2px solid var(--line);padding:8px 10px;opacity:0;pointer-events:none;transition:opacity .3s}body.cam #skip{opacity:.85}
 #meter{transition:opacity .25s,transform .35s cubic-bezier(.3,1.6,.5,1)}#meter.big{transform:translateX(-50%) scale(1.8)}#meter.gone{opacity:0!important}
 body.flick .blink{animation-duration:.16s}
 #flash{position:fixed;inset:0;z-index:7;pointer-events:none;background:radial-gradient(circle,rgba(255,240,180,.85),rgba(255,210,63,0) 70%);opacity:0}
@@ -74,18 +75,25 @@ body.flick .blink{animation-duration:.16s}
 </head>
 <body>
 <svg id="scene" aria-hidden="true"></svg>
-<div id="meter">0</div><div id="flash"></div>
+<div id="meter">0</div><div id="flash"></div><div id="skip">TAP TO SKIP ▶▶</div>
 <div id="ui">
   <div class="top"><h1>GUT CHECK</h1><div class="hud" id="hud"></div><button class="mute" id="mute" type="button">♪</button></div>
   <div id="app" aria-live="polite"></div>
 </div>
 <script>
-var SITE="https://stephenslev.github.io/Bullseye/gutcheck/",TL=120,MAX=5000;
+var SITE="https://stephenslev.github.io/Bullseye/gutcheck/",TL=30,MAX=5000;
 var SETS=[
  [["How many pieces are in the LEGO set of the McCallister house from Home Alone?",3955,"pieces"],["How tall is London’s Big Ben clock tower, in feet?",316,"feet"],["How tall is St. Louis’s Gateway Arch, in feet?",630,"feet"],["How many species of penguin are there?",18,"species"],["What’s the most points one team has ever scored in an NFL game, playoffs included?",73,"points"]]
 ];
 var BASE=Date.UTC(2026,11,25),now=new Date(),DAY=Math.floor((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-BASE)/864e5);
 var Q=SETS[((DAY%SETS.length)+SETS.length)%SETS.length];
+var NUM=DAY+1,KEY="gut_day_"+DAY,SKIP=false,cdT=null;
+function lsGet(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(x){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(x){}}
+function save(open){lsSet(KEY,{res:res.map(function(r){return{g:r.g,p:r.p}}),open:open})}
+function stats(){return lsGet("gut_stats",{last:null,streak:0,best:0,played:0})}
+function finish(){var st=stats();if(st.last===DAY)return st;st.streak=st.last===DAY-1?st.streak+1:1;st.best=Math.max(st.best,st.streak);st.played++;st.last=DAY;lsSet("gut_stats",st);return st}
+function untilTomorrow(){var n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),d=Math.max(0,t-n),h=Math.floor(d/36e5),m=Math.floor(d%36e5/6e4),sc=Math.floor(d%6e4/1e3);return h+":"+String(m).padStart(2,"0")+":"+String(sc).padStart(2,"0")}
 var phase="intro",k=0,res=[],err="",tId=null,deadline=0,lastSec=99,RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function num(n){return Number(n).toLocaleString("en-US",{maximumFractionDigits:2})}
@@ -249,11 +257,11 @@ function ease(t){return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2}
 function strike(p,done){
   var h=home(),meter=document.getElementById("meter");
   if(RM){setPuck(p);done();return}
-  SFX.duck(true);var lastMark=0;meter.classList.remove("big","gone");document.body.classList.add("cam");meter.textContent="0";setPuck(0);
+  SKIP=false;SFX.duck(true);var lastMark=0;meter.classList.remove("big","gone");document.body.classList.add("cam");meter.textContent="0";setPuck(0);
   var zoomIn=650,swing=450,riseD=900+p*22,hold=p>=95?1500:900,zoomOut=650,t0=performance.now(),struck=false,top=false,rolled=false,z=innerWidth<900?2.6:2.2;
   var focusBase={x:TX+16,y:BOT-18},startCam={x:CAM.x,y:CAM.y,z:CAM.z};
   SC.man.innerHTML=manSvg("up");
-  (function frame(now){var t=now-t0,shake=0;
+  (function frame(now){var t=now-t0,shake=0;if(SKIP&&t<zoomIn+swing+riseD+hold+zoomOut){t=zoomIn+swing+riseD+hold+zoomOut;setPuck(p);meter.classList.add("gone");document.body.classList.remove("flick")}
     if(t<zoomIn){var f=ease(t/zoomIn);setCam(startCam.x+(focusBase.x-startCam.x)*f,startCam.y+(focusBase.y-startCam.y)*f,startCam.z+(z-startCam.z)*f)}
     else if(t<zoomIn+swing){var s=(t-zoomIn)/swing;SC.man.innerHTML=manSvg(s<.55?"up":s<.8?"mid":"down");if(s>=.8&&!struck){struck=true;SFX.thwack();SFX.rise(riseD/1000,p);if(!rolled){rolled=true;SFX.roll(riseD/1000)}}if(struck)shake=(1-s)*10;setCam(focusBase.x+(Math.random()-.5)*shake,focusBase.y+(Math.random()-.5)*shake,z)}
     else if(t<zoomIn+swing+riseD){var r=(t-zoomIn-swing)/riseD,e=1-Math.pow(1-r,3.2),cur=p*e;setPuck(cur);var mk=Math.floor(cur/5);if(mk>lastMark){lastMark=mk;SFX.click(mk)}meter.textContent=Math.round(cur);var py=BOT-8-(BOT-TOP-8)*cur/100;setCam(TX,Math.min(focusBase.y,py+10),z-(z-1.9)*Math.min(1,r*1.5))}
@@ -270,20 +278,23 @@ function startTimer(){stopTimer();deadline=performance.now()+TL*1000;lastSec=99;
 function tick(){if(phase!=="ask"){stopTimer();return}var rem=Math.max(0,(deadline-performance.now())/1000),sec=Math.ceil(rem),b=document.getElementById("tbar"),n=document.getElementById("tnum"),w=document.getElementById("timer");
   if(b)b.style.width=(rem/TL*100)+"%";if(n)n.textContent=Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");if(w)w.classList.toggle("low",rem<=10);
   if(sec<=5&&sec>0&&sec<lastSec)SFX.tick();lastSec=sec;
-  if(rem<=0){stopTimer();var el=document.getElementById("g"),v=el?parse(el.value):NaN;if(v>0&&v<=MAX)submit();else{res.push({q:Q[k],g:null,p:0});phase="result";SFX.womp();render()}}}
+  if(rem<=0){stopTimer();var el=document.getElementById("g"),v=el?parse(el.value):NaN;if(v>0&&v<=MAX)submit();else{res.push({q:Q[k],g:null,p:0});save(-1);phase="result";SFX.womp();render()}}}
 function submit(){var el=document.getElementById("g"),v=el?parse(el.value):NaN;
   if(!(v>0)){err="Type a number (every answer is between 1 and 5,000).";render();return}
   if(v>MAX){err="Too big! Every answer is 5,000 or less.";render();return}
-  stopTimer();if(el)el.blur();var p=points(v,Q[k][1]);res.push({q:Q[k],g:v,p:p});phase="striking";err="";render();
+  stopTimer();if(el)el.blur();var p=points(v,Q[k][1]);res.push({q:Q[k],g:v,p:p});save(-1);phase="striking";err="";render();
   strike(p,function(){phase="result";render()})}
-function next(){k++;err="";setPuck(0);var h=home();setCam(h.x,h.y,h.z);SC.man.innerHTML=manSvg("up");if(k>=5){phase="done";render();showEnd()}else{phase="ask";render();startTimer();focusIn()}}
+function next(){k++;err="";setPuck(0);var h=home();setCam(h.x,h.y,h.z);SC.man.innerHTML=manSvg("up");if(k>=5){phase="done";finish();render();showEnd()}else{openQ()}}
+function openQ(){phase="ask";save(k);render();startTimer();focusIn()}
 function focusIn(){var g=document.getElementById("g");if(g&&!(matchMedia&&matchMedia("(hover: none)").matches))g.focus()}
-function shareText(){return"🎪 Gut Check: "+total()+"/500 ("+rank()+")\n"+res.map(function(r){return emo(r.p)}).join("")+"\nCan you beat my gut?\n"+SITE}
+function shareText(){var st=stats();return"🎪 Gut Check #"+NUM+": "+total()+"/500 ("+rank()+")"+(st.streak>1?" 🔥"+st.streak:"")+"\n"+res.map(function(r){return emo(r.p)}).join("")+"\nCan you beat my gut?\n"+SITE}
+function streakLine(){var st=stats();return'<p style="text-align:center;margin:8px 0 0;color:var(--muted)">🔥 Streak: <b style="color:var(--y)">'+st.streak+'</b> · Best: '+st.best+'<br>Next Gut Check in <b class="cd" style="color:var(--c)">'+untilTomorrow()+'</b></p>'}
+function startCountdown(){clearInterval(cdT);cdT=setInterval(function(){var t=untilTomorrow();document.querySelectorAll(".cd").forEach(function(e){e.textContent=t});if(t==="0:00:00")location.reload()},1000)}
 function render(){
   var r=res[res.length-1],h="";
-  document.getElementById("hud").innerHTML=(phase==="done"?"ALL 5 DONE":"Q "+Math.min(k+1,5)+"/5")+"<br>SCORE <b>"+total()+"</b>";
-  if(phase==="intro"||phase==="ask"||phase==="striking"){
-    h+='<div class="panel"><div class="lab">GO WITH YOUR GUT</div><div class="q">'+esc(Q[k][0])+'</div><div class="timer" id="timer"><i id="tbar"></i><span id="tnum">2:00</span></div>'
+  document.getElementById("hud").innerHTML="#"+NUM+" · "+(phase==="done"?"DONE":"Q "+Math.min(k+1,5)+"/5")+"<br>SCORE <b>"+total()+"</b>";
+  if(phase==="intro"||phase==="ask"||phase==="striking"||phase==="resume"){
+    h+='<div class="panel"><div class="lab">GO WITH YOUR GUT</div><div class="q">'+(phase==="intro"||phase==="resume"?'Question '+(k+1)+' is ready when you are…':esc(Q[k][0]))+'</div><div class="timer" id="timer"><i id="tbar"></i><span id="tnum">0:30</span></div>'
      +'<div class="row"><input id="g" inputmode="numeric" enterkeyhint="go" autocomplete="off" placeholder="your guess" aria-label="Your guess"><button class="btn" id="go">▶ SWING</button></div><div class="hint">Every answer is between 1 and 5,000.</div><div class="err">'+esc(err)+'</div></div>';
   }else if(phase==="result"){
     var v=verdict(r.p);
@@ -291,18 +302,19 @@ function render(){
      +'<div class="cmp"><div><b>YOUR GUT</b><span>'+(r.g==null?"—":num(r.g))+'</span></div><div class="ans"><b>THE ANSWER</b><span>'+num(r.q[1])+'</span><small style="display:block;color:var(--muted)">'+esc(r.q[2])+'</small></div></div>'
      +'<button class="btn wide" id="next">'+(k<4?"▶ NEXT QUESTION":"▶ SEE YOUR SCORE")+'</button></div>';
   }else if(phase==="done"){
-    h+='<div class="panel res"><div class="call">'+rank().toUpperCase()+'</div><div class="big">'+total()+'/500</div><div class="hist">'+res.map(function(x){return'<div class="hrow"><span>'+esc(x.q[0])+'<small>You: '+(x.g==null?"no guess":num(x.g))+' · Answer: '+num(x.q[1])+'</small></span><b>'+emo(x.p)+' '+x.p+'</b></div>'}).join("")+'</div><button class="btn wide" id="share">↗ SHARE YOUR SCORE</button></div>';
+    h+='<div class="panel res"><div class="call">'+rank().toUpperCase()+'</div><div class="big">'+total()+'/500</div><div class="hist">'+res.map(function(x){return'<div class="hrow"><span>'+esc(x.q[0])+'<small>You: '+(x.g==null?"no guess":num(x.g))+' · Answer: '+num(x.q[1])+'</small></span><b>'+emo(x.p)+' '+x.p+'</b></div>'}).join("")+'</div>'+streakLine()+'<button class="btn wide" id="share">↗ SHARE YOUR SCORE</button></div>';
   }
   document.getElementById("app").innerHTML=h;
   var g=document.getElementById("g");if(g){g.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();submit()}});if(phase==="striking")g.value=num(r.g).replace(/,/g,"")}
   if(phase==="ask"&&tId)tick();
   if(phase==="intro")showIntro();
+  if(phase==="done")startCountdown();
 }
 function showIntro(){var o=document.createElement("div");o.className="pop";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");
-  o.innerHTML='<div class="panel"><div class="call">HOW TO PLAY</div><ol class="how"><li><b>5 questions</b>, one gut guess each.</li><li>Every answer is between <b>1</b> and <b>5,000</b>.</li><li>You get <b>2 minutes</b> per question.</li><li>Points = how close you are. <b>90% close = 90 points.</b></li><li>Hit 95+ to <b>ring the bell</b> 🔔</li></ol><button class="btn wide" id="begin">▶ STEP RIGHT UP</button></div>';
-  document.body.appendChild(o);var b=o.querySelector("#begin");b.addEventListener("click",function(){SFX.blip();SFX.ambient();o.remove();phase="ask";render();startTimer();focusIn()});b.focus()}
+  o.innerHTML='<div class="panel"><div class="call">HOW TO PLAY</div><ol class="how"><li><b>5 questions</b>, one gut guess each.</li><li>Every answer is between <b>1</b> and <b>5,000</b>.</li><li>You get <b>30 seconds</b> per question. Go with your gut!</li><li>Points = how close you are. <b>90% close = 90 points.</b></li><li>Hit 95+ to <b>ring the bell</b> 🔔</li></ol><button class="btn wide" id="begin">▶ STEP RIGHT UP</button></div>';
+  document.body.appendChild(o);var b=o.querySelector("#begin");b.addEventListener("click",function(){SFX.blip();SFX.ambient();o.remove();openQ()});b.focus()}
 function showEnd(){var o=document.createElement("div");o.className="pop";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");
-  o.innerHTML='<div class="panel"><div class="call">'+rank().toUpperCase()+'</div><div class="big">'+total()+'/500</div><div class="emrow">'+res.map(function(r){return emo(r.p)}).join("")+'</div><p style="text-align:center;color:var(--muted);font-size:1.05rem;margin:4px 0 10px">🔔 95+ · 🟩 80+ · 🟨 60+ · 🟧 40+ · 🟥 under 40</p><button class="btn wide" id="eshare">↗ SHARE YOUR SCORE</button><button class="btn wide alt" id="eclose">SEE YOUR ANSWERS</button></div>';
+  o.innerHTML='<div class="panel"><div class="call">'+rank().toUpperCase()+'</div><div class="big">'+total()+'/500</div><div class="emrow">'+res.map(function(r){return emo(r.p)}).join("")+'</div><p style="text-align:center;color:var(--muted);font-size:1.05rem;margin:4px 0 4px">🔔 95+ · 🟩 80+ · 🟨 60+ · 🟧 40+ · 🟥 under 40</p>'+streakLine()+'<button class="btn wide" id="eshare">↗ SHARE YOUR SCORE</button><button class="btn wide alt" id="eclose">SEE YOUR ANSWERS</button></div>';
   document.body.appendChild(o);o.addEventListener("click",function(e){var b=e.target.closest("button");if(e.target===o||b&&b.id==="eclose")o.remove();else if(b&&b.id==="eshare")share(b)})}
 function share(btn){SFX.blip();var t=shareText();function d(m){btn.textContent=m}
   if(navigator.share&&matchMedia&&matchMedia("(hover: none)").matches)navigator.share({text:t}).then(function(){d("SHARED!")},function(){});
@@ -311,8 +323,13 @@ document.getElementById("app").addEventListener("click",function(e){var b=e.targ
 function ml(){document.getElementById("mute").textContent=SFX.muted()?"♪ OFF":"♪"}
 document.getElementById("mute").addEventListener("click",function(){SFX.toggle();ml()});ml();
 buildScene();var hh=home();setCam(hh.x,hh.y,hh.z);
+document.addEventListener("pointerdown",function(){if(document.body.classList.contains("cam"))SKIP=true});document.addEventListener("keydown",function(e){if(document.body.classList.contains("cam")&&(e.key===" "||e.key==="Enter"))SKIP=true});
 addEventListener("resize",function(){fit();if(!document.body.classList.contains("cam")){var h=home();setCam(h.x,h.y,h.z)}});
-render();
+(function(){var sv=lsGet(KEY,null);if(!sv)return;res=(sv.res||[]).slice(0,5).map(function(r,i){return{q:Q[i],g:r.g,p:r.p}});
+  if(sv.open===res.length&&res.length<5){res.push({q:Q[res.length],g:null,p:0});save(-1)}
+  k=res.length;if(k>=5){k=4;phase="done";finish()}else phase="resume"})();
+if(phase==="resume"){render();var rp=document.createElement("div");rp.className="pop";rp.innerHTML='<div class="panel"><div class="call">WELCOME BACK</div><p style="text-align:center">You’re on question '+(k+1)+' of 5.'+(res.length&&res[res.length-1].g==null?'<br><span style="color:var(--muted)">You left mid-question, so that one counted as 0.</span>':'')+'</p><button class="btn wide" id="resume">▶ KEEP GOING</button></div>';document.body.appendChild(rp);rp.querySelector("#resume").addEventListener("click",function(){SFX.ambient();rp.remove();openQ()})}
+else render();
 </script>
 </body>
 </html>
