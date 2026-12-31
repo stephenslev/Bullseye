@@ -87,7 +87,7 @@ var SETS=[
 ];
 var BASE=Date.UTC(2026,11,25),now=new Date(),DAY=Math.floor((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-BASE)/864e5);
 var Q=SETS[((DAY%SETS.length)+SETS.length)%SETS.length];
-var NUM=DAY+1,KEY="gut_day_"+DAY,SKIP=false,cdT=null;
+var NUM=DAY+1,KEY="gut_day_"+DAY,SKIP=false,cdT=null,camT=0;
 function lsGet(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(x){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(x){}}
 function save(open){lsSet(KEY,{res:res.map(function(r){return{g:r.g,p:r.p}}),open:open})}
@@ -257,7 +257,7 @@ function ease(t){return t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2}
 function strike(p,done){
   var h=home(),meter=document.getElementById("meter");
   if(RM){setPuck(p);done();return}
-  SKIP=false;SFX.duck(true);var lastMark=0;meter.classList.remove("big","gone");document.body.classList.add("cam");meter.textContent="0";setPuck(0);
+  SKIP=false;camT=performance.now();SFX.duck(true);var lastMark=0;meter.classList.remove("big","gone");document.body.classList.add("cam");meter.textContent="0";setPuck(0);
   var zoomIn=650,swing=450,riseD=900+p*22,hold=p>=95?1500:900,zoomOut=650,t0=performance.now(),struck=false,top=false,rolled=false,z=innerWidth<900?2.6:2.2;
   var focusBase={x:TX+16,y:BOT-18},startCam={x:CAM.x,y:CAM.y,z:CAM.z};
   SC.man.innerHTML=manSvg("up");
@@ -323,7 +323,7 @@ document.getElementById("app").addEventListener("click",function(e){var b=e.targ
 function ml(){document.getElementById("mute").textContent=SFX.muted()?"♪ OFF":"♪"}
 document.getElementById("mute").addEventListener("click",function(){SFX.toggle();ml()});ml();
 buildScene();var hh=home();setCam(hh.x,hh.y,hh.z);
-document.addEventListener("pointerdown",function(){if(document.body.classList.contains("cam"))SKIP=true});document.addEventListener("keydown",function(e){if(document.body.classList.contains("cam")&&(e.key===" "||e.key==="Enter"))SKIP=true});
+function canSkip(){return document.body.classList.contains("cam")&&performance.now()-camT>700}document.addEventListener("pointerdown",function(){if(canSkip())SKIP=true});document.addEventListener("keydown",function(e){if(!e.repeat&&e.target.tagName!=="INPUT"&&canSkip()&&(e.key===" "||e.key==="Enter"))SKIP=true});
 addEventListener("resize",function(){fit();if(!document.body.classList.contains("cam")){var h=home();setCam(h.x,h.y,h.z)}});
 (function(){var sv=lsGet(KEY,null);if(!sv)return;res=(sv.res||[]).slice(0,5).map(function(r,i){return{q:Q[i],g:r.g,p:r.p}});
   if(sv.open===res.length&&res.length<5){res.push({q:Q[res.length],g:null,p:0});save(-1)}
