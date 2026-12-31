@@ -81,13 +81,13 @@ body.flick .blink{animation-duration:.16s}
   <div id="app" aria-live="polite"></div>
 </div>
 <script>
-var SITE="https://stephenslev.github.io/Bullseye/gutcheck/",TL=30,MAX=5000;
+var SITE="https://stephenslev.github.io/Bullseye/gutcheck/",TL=30,MAX=1000;
 var SETS=[
- [["How many pieces are in the LEGO set of the McCallister house from Home Alone?",3955,"pieces"],["How tall is London’s Big Ben clock tower, in feet?",316,"feet"],["How tall is St. Louis’s Gateway Arch, in feet?",630,"feet"],["How many species of penguin are there?",18,"species"],["What’s the most points one team has ever scored in an NFL game, playoffs included?",73,"points"]]
+ [["How many stone steps does Rocky run up to the top of the Philadelphia Museum of Art?",72,"steps"],["How many floors does the Empire State Building have?",102,"floors"],["How many calories are in a regular 12-ounce can of Coca-Cola?",140,"calories"],["How tall is Seattle’s Space Needle, in feet?",605,"feet"],["How tall is each letter of the Hollywood sign, in feet?",45,"feet"]]
 ];
 var BASE=Date.UTC(2026,11,25),now=new Date(),DAY=Math.floor((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-BASE)/864e5);
 var Q=SETS[((DAY%SETS.length)+SETS.length)%SETS.length];
-var NUM=DAY+1,KEY="gut_day_"+DAY,SKIP=false,cdT=null,camT=0;
+var NUM=DAY+1,KEY="gut_day_"+DAY+"_"+Q.map(function(q){return q[1]}).join("-"),SKIP=false,cdT=null,camT=0;
 function lsGet(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(x){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(x){}}
 function save(open){lsSet(KEY,{res:res.map(function(r){return{g:r.g,p:r.p}}),open:open})}
@@ -280,8 +280,8 @@ function tick(){if(phase!=="ask"){stopTimer();return}var rem=Math.max(0,(deadlin
   if(sec<=5&&sec>0&&sec<lastSec)SFX.tick();lastSec=sec;
   if(rem<=0){stopTimer();var el=document.getElementById("g"),v=el?parse(el.value):NaN;if(v>0&&v<=MAX)submit();else{res.push({q:Q[k],g:null,p:0});save(-1);phase="result";SFX.womp();render()}}}
 function submit(){var el=document.getElementById("g"),v=el?parse(el.value):NaN;
-  if(!(v>0)){err="Type a number (every answer is between 1 and 5,000).";render();return}
-  if(v>MAX){err="Too big! Every answer is 5,000 or less.";render();return}
+  if(!(v>0)){err="Type a number (every answer is between 1 and 1,000).";render();return}
+  if(v>MAX){err="Too big! Every answer is 1,000 or less.";render();return}
   stopTimer();if(el)el.blur();var p=points(v,Q[k][1]);res.push({q:Q[k],g:v,p:p});save(-1);phase="striking";err="";render();
   strike(p,function(){phase="result";render()})}
 function next(){k++;err="";setPuck(0);var h=home();setCam(h.x,h.y,h.z);SC.man.innerHTML=manSvg("up");if(k>=5){phase="done";finish();render();showEnd()}else{openQ()}}
@@ -295,7 +295,7 @@ function render(){
   document.getElementById("hud").innerHTML="#"+NUM+" · "+(phase==="done"?"DONE":"Q "+Math.min(k+1,5)+"/5")+"<br>SCORE <b>"+total()+"</b>";
   if(phase==="intro"||phase==="ask"||phase==="striking"||phase==="resume"){
     h+='<div class="panel"><div class="lab">GO WITH YOUR GUT</div><div class="q">'+(phase==="intro"||phase==="resume"?'Question '+(k+1)+' is ready when you are…':esc(Q[k][0]))+'</div><div class="timer" id="timer"><i id="tbar"></i><span id="tnum">0:30</span></div>'
-     +'<div class="row"><input id="g" inputmode="numeric" enterkeyhint="go" autocomplete="off" placeholder="your guess" aria-label="Your guess"><button class="btn" id="go">▶ SWING</button></div><div class="hint">Every answer is between 1 and 5,000.</div><div class="err">'+esc(err)+'</div></div>';
+     +'<div class="row"><input id="g" inputmode="numeric" enterkeyhint="go" autocomplete="off" placeholder="your guess" aria-label="Your guess"><button class="btn" id="go">▶ SWING</button></div><div class="hint">Every answer is between 1 and 1,000.</div><div class="err">'+esc(err)+'</div></div>';
   }else if(phase==="result"){
     var v=verdict(r.p);
     h+='<div class="panel res"><div class="pts" style="color:'+v[1]+'">'+r.p+'</div><div class="lab" style="text-align:center">POINTS</div><div class="verdict" style="color:'+v[1]+'">'+(r.g==null?"TIME’S UP!":v[0])+'</div>'
@@ -311,7 +311,7 @@ function render(){
   if(phase==="done")startCountdown();
 }
 function showIntro(){var o=document.createElement("div");o.className="pop";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");
-  o.innerHTML='<div class="panel"><div class="call">HOW TO PLAY</div><ol class="how"><li><b>5 questions</b>, one gut guess each.</li><li>Every answer is between <b>1</b> and <b>5,000</b>.</li><li>You get <b>30 seconds</b> per question. Go with your gut!</li><li>Points = how close you are. <b>90% close = 90 points.</b></li><li>Hit 95+ to <b>ring the bell</b> 🔔</li></ol><button class="btn wide" id="begin">▶ STEP RIGHT UP</button></div>';
+  o.innerHTML='<div class="panel"><div class="call">HOW TO PLAY</div><ol class="how"><li><b>5 questions</b>, one gut guess each.</li><li>Every answer is between <b>1</b> and <b>1,000</b>.</li><li>You get <b>30 seconds</b> per question. Go with your gut!</li><li>Points = how close you are. <b>90% close = 90 points.</b></li><li>Hit 95+ to <b>ring the bell</b> 🔔</li></ol><button class="btn wide" id="begin">▶ STEP RIGHT UP</button></div>';
   document.body.appendChild(o);var b=o.querySelector("#begin");b.addEventListener("click",function(){SFX.blip();SFX.ambient();o.remove();openQ()});b.focus()}
 function showEnd(){var o=document.createElement("div");o.className="pop";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");
   o.innerHTML='<div class="panel"><div class="call">'+rank().toUpperCase()+'</div><div class="big">'+total()+'/500</div><div class="emrow">'+res.map(function(r){return emo(r.p)}).join("")+'</div><p style="text-align:center;color:var(--muted);font-size:1.05rem;margin:4px 0 4px">🔔 95+ · 🟩 80+ · 🟨 60+ · 🟧 40+ · 🟥 under 40</p>'+streakLine()+'<button class="btn wide" id="eshare">↗ SHARE YOUR SCORE</button><button class="btn wide alt" id="eclose">SEE YOUR ANSWERS</button></div>';
